@@ -24,9 +24,15 @@ class AppPreferences(context: Context) {
         set(value) {
             prefs.edit().putBoolean(KEY_MUSIC_ENABLED, value).apply()
         }
-
+    /** ¿Deben sonar los efectos de sonido del juego? Por defecto, sí. */
+    var effectsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_EFFECTS_ENABLED, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_EFFECTS_ENABLED, value).apply()
+        }
     companion object {
         private const val FILE_NAME = "lucky_sevens_prefs"
         private const val KEY_MUSIC_ENABLED = "music_enabled"
+        private const val KEY_EFFECTS_ENABLED = "effects_enabled"
     }
 }

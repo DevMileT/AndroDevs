@@ -175,6 +175,8 @@ fun GameScreen(
     onIncreaseBet: () -> Unit,
     onSpinClick: () -> Unit,
     onSpinAnimationFinished: () -> Unit,
+    onPlaySpinSound: () -> Unit,                    // NUEVO
+    onPlayResultSound: (SpinOutcome) -> Unit,       // NUEVO
     onResultDismissed: () -> Unit
 ) {
     // Estado SOLO de la animación (presentación): lo que se ve en reposo y las franjas al girar.
@@ -197,6 +199,7 @@ fun GameScreen(
         strips = finalSymbols.mapIndexed { index, final ->
             buildStrip(restSymbols[index], final, REEL_CELLS[index])
         }
+        onPlaySpinSound() // NUEVO
         coroutineScope {
             offsets.forEachIndexed { index, offset ->
                 launch {
@@ -215,6 +218,8 @@ fun GameScreen(
         restSymbols = finalSymbols
         strips = emptyList()
         offsets.forEach { it.snapTo(0f) }
+        // Sonido del resultado: una sola vez por giro, justo cuando se abre el panel. // NUEVO
+        onPlayResultSound(finalResult.outcome) // NUEVO
         //avisa al ViewModel (cambia isSpinning, lo que cancela esta corrutina).
         onSpinAnimationFinished()
     }
@@ -546,7 +551,7 @@ private fun ResultOverlay(
     result: SpinResult,
     onContinueClick: () -> Unit
 ) {
-     // Todo sale del SpinResult: con un saldo real, el saldo visible ya es el nuevo
+    // Todo sale del SpinResult: con un saldo real, el saldo visible ya es el nuevo
     // cuando se abre el panel, así que el saldo anterior se deriva del resultado.
     val prize = result.prize
     val multiplier = prize / result.bet

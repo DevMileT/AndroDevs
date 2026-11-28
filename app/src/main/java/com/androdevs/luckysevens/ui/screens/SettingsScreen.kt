@@ -43,6 +43,7 @@ import com.androdevs.luckysevens.ui.state.SettingsUiState
 fun SettingsScreen(
     uiState: SettingsUiState,
     onMusicChange: (Boolean) -> Unit,
+    onEffectsChange: (Boolean) -> Unit,
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit
 ) {
@@ -60,6 +61,11 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_music_switch),
                     checked = uiState.musicEnabled,
                     onCheckedChange = onMusicChange
+                )
+                SwitchRow(
+                    label = stringResource(R.string.settings_effects_switch),
+                    checked = uiState.effectsEnabled,
+                    onCheckedChange = onEffectsChange
                 )
             }
             InfoCard(

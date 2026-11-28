@@ -74,5 +74,6 @@
     <string name="help_folder" translatable="false">es</string>
     <string name="settings_sound_title">Sonido</string>
     <string name="settings_music_switch">Música de fondo</string>
+    <string name="settings_effects_switch">Efectos de sonido</string>
 
 </resources>

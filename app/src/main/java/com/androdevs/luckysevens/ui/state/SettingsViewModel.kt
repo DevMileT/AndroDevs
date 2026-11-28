@@ -14,7 +14,8 @@ import com.androdevs.luckysevens.data.AppPreferences
 
 /** Lo que muestra la pantalla de Ajustes en su parte de sonido. */
 data class SettingsUiState(
-    val musicEnabled: Boolean = true
+    val musicEnabled: Boolean = true,
+    val effectsEnabled: Boolean = true
 )
 
 /**
@@ -25,11 +26,20 @@ class SettingsViewModel(
     private val preferences: AppPreferences
 ) : ViewModel() {
 
-    var uiState by mutableStateOf(SettingsUiState(musicEnabled = preferences.musicEnabled))
+    var uiState by mutableStateOf(
+        SettingsUiState(
+            musicEnabled = preferences.musicEnabled,
+            effectsEnabled = preferences.effectsEnabled
+        )
+    )
         private set
 
     fun onMusicChange(enabled: Boolean) {
         preferences.musicEnabled = enabled
         uiState = uiState.copy(musicEnabled = enabled)
+    }
+    fun onEffectsChange(enabled: Boolean) {
+        preferences.effectsEnabled = enabled
+        uiState = uiState.copy(effectsEnabled = enabled)
     }
 }

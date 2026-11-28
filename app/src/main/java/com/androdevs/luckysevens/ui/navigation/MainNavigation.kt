@@ -89,6 +89,8 @@ fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
                 onIncreaseBet = viewModel::onIncreaseBet,
                 onSpinClick = viewModel::onSpinClicked,
                 onSpinAnimationFinished = viewModel::onSpinAnimationFinished,
+                onPlaySpinSound = audioConnection::playSpin,
+                onPlayResultSound = audioConnection::playResult,
                 onResultDismissed = viewModel::onResultDismissed
             )
         }
@@ -113,6 +115,7 @@ fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
                     settingsViewModel.onMusicChange(enabled)
                     audioConnection.refreshSettings()
                 },
+                onEffectsChange = settingsViewModel::onEffectsChange,
                 onBackClick = goBackToMenu,
                 onHelpClick = { navController.navigate(Routes.HELP) }
             )

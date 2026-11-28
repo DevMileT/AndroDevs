@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import com.androdevs.luckysevens.domain.SpinOutcome
 
 /**
  * Gestiona el enlace entre MainActivity y AudioService.
@@ -53,7 +54,15 @@ class AudioConnection(private val context: Context) {
     fun refreshSettings() {
         service?.refreshSettings()
     }
+    /** Efecto del giro. Si no hay servicio conectado, no hace nada. */
+    fun playSpin() {
+        service?.playSpin()
+    }
 
+    /** Efecto del resultado. Si no hay servicio conectado, no hace nada. */
+    fun playResult(outcome: SpinOutcome) {
+        service?.playResult(outcome)
+    }
     /** Se llama solo cuando el jugador sale de la app de verdad. */
     fun stopService() {
         context.stopService(Intent(context, AudioService::class.java))
