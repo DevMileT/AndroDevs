@@ -64,6 +64,31 @@ class GameRepositoryImplTest {
 
         }
 
+    /** Lee el balance_after de la fila con ese id. Falla la prueba si la fila no existe. */
+    private fun balanceAfterOfRow(id: Long): Int =
+        helper.writableDatabase.rawQuery(
+            "SELECT balance_after FROM spin_history WHERE id = ?",
+            arrayOf(id.toString())
+        ).use { cursor ->
+            assertTrue("No existe la fila $id", cursor.moveToFirst())
+            cursor.getInt(0)
+        }
+
+    /** Lee (latitud, longitud) de la fila con ese id; null si la columna está vacía. */
+    private fun locationOfRow(id: Long): Pair<Double?, Double?> =
+        helper.writableDatabase.rawQuery(
+            "SELECT latitude, longitude FROM spin_history WHERE id = ?",
+            arrayOf(id.toString())
+        ).use { cursor ->
+            assertTrue("No existe la fila $id", cursor.moveToFirst())
+            Pair(
+                if (cursor.isNull(0)) null else cursor.getDouble(0),
+                if (cursor.isNull(1)) null else cursor.getDouble(1)
+            )
+        }
+
+
+
     /** Calendario falso: la fecha de "hoy" se puede cambiar a voluntad. */
     private class FakeDateProvider(var date: LocalDate) : DateProvider {
         override fun today(): LocalDate = date
@@ -278,5 +303,41 @@ class GameRepositoryImplTest {
             val actual = repo.claimBonus().blockingGet()
             assertEquals("Día $day", expected, actual)
         }
+    }
+
+
+    @Test
+    fun spin_returnsIdOfTheSavedHistoryRow() {
+        // dos giros ganadores seguidos: saldos finales 1180 y 1360, distintos entre sí.
+        val repo = repositoryWith(Symbol.SEVEN, Symbol.SEVEN, Symbol.SEVEN)
+        val first = repo.spin(20).blockingGet()
+        val second = repo.spin(20).blockingGet()
+
+        // requireNotNull falla la prueba si historyId es null y, si no, da el valor ya sin "?".
+        val firstId = requireNotNull(first.historyId)
+        val secondId = requireNotNull(second.historyId)
+
+        assertEquals(1180, first.balanceAfter)
+        assertEquals(1360, second.balanceAfter)
+        assertEquals(first.balanceAfter, balanceAfterOfRow(firstId))
+        assertEquals(second.balanceAfter, balanceAfterOfRow(secondId))
+    }
+
+    @Test
+    fun saveWinLocation_updatesOnlyTheGivenRow() {
+        val repo = repositoryWith(Symbol.SEVEN, Symbol.SEVEN, Symbol.SEVEN)
+        val firstId = requireNotNull(repo.spin(20).blockingGet().historyId)
+        val secondId = requireNotNull(repo.spin(20).blockingGet().historyId)
+
+        assertTrue(repo.saveWinLocation(secondId, 40.4168, -3.7038).blockingGet())
+
+        assertEquals(Pair(40.4168, -3.7038), locationOfRow(secondId))
+        assertEquals(Pair(null, null), locationOfRow(firstId))
+    }
+
+    @Test
+    fun saveWinLocation_unknownId_returnsFalse() {
+        assertFalse(repository.saveWinLocation(999L, 40.4168, -3.7038).blockingGet())
+        assertEquals(0, countHistoryRows())
     }
 }
