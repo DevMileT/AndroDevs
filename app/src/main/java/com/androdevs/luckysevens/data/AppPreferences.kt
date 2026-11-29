@@ -70,6 +70,6 @@ class AppPreferences(context: Context) {
         private const val KEY_DEVICE_MUSIC_URI = "device_music_uri"
         private const val KEY_DEVICE_MUSIC_NAME = "device_music_name"
 
-        private const val KEY_PERMISSIONS_ASKED = "permissions_asked"
+        private const val KEY_PERMISSIONS_ASKED = "permissions_asked_v2"
     }
 }

@@ -86,9 +86,10 @@
     <string name="calendar_not_found">Aucune application de calendrier sur cet appareil.</string>
     <string name="notification_channel_name">Victoires</string>
     <string name="notification_channel_description">Avis des gains que tu obtiens</string>
-    <string name="permission_dialog_title">Avis de victoire</string>
-    <string name="permission_dialog_text">Lucky Sevens peut t\'envoyer une notification quand tu obtiens un gain. Android va ensuite te demander ton autorisation.</string>
+    <string name="permission_dialog_title">Avis et localisation</string>
+    <string name="permission_dialog_text">Lucky Sevens peut t\'envoyer une notification quand tu obtiens un gain et enregistrer ta position approximative sur ton téléphone. Ta position n\'est envoyée nulle part. Android va ensuite te demander ton autorisation.</string>
     <string name="permission_dialog_decline">Non, merci</string>
     <string name="capture_saved">Capture enregistrée dans la galerie.</string>
     <string name="capture_failed">Impossible d\'enregistrer la capture.</string>
+
 </resources>

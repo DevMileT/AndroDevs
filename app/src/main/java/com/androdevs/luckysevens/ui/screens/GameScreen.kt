@@ -971,14 +971,21 @@ private fun ResultActionButton(text: String, onClick: () -> Unit) {
     }
 }
 
-// Permisos que faltan por pedir en la primera victoria (D-18). Hoy solo las notificaciones,
-// que son un permiso de ejecución desde Android 13 (API 33). En la Fase 7 se añade la ubicación.
+// Permisos que faltan por pedir en la primera victoria (D-18): las notificaciones (permiso de
+// ejecución desde Android 13, API 33) y la ubicación aproximada (RF-24).
 private fun permissionsToRequest(context: Context): Array<String> {
-    val needsNotifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                context, Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
-    return if (needsNotifications) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
+    val missing = mutableListOf<String>()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(
+            context, Manifest.permission.POST_NOTIFICATIONS
+        ) != PackageManager.PERMISSION_GRANTED
+    ) {
+        missing.add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    if (!WinLocation.hasPermission(context)) {
+        missing.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+    return missing.toTypedArray()
 }
 
 // Símbolo como emoji, para la descripción del evento del calendario (no depende del idioma).
