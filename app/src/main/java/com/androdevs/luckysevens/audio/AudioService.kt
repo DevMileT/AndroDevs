@@ -17,6 +17,10 @@ import com.androdevs.luckysevens.LuckySevensApp
 import com.androdevs.luckysevens.data.AppPreferences
 import android.media.SoundPool
 import com.androdevs.luckysevens.domain.SpinOutcome
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 
 /**
  * Servicio de audio de la app: iniciado y enlazado.
@@ -32,15 +36,20 @@ class AudioService : Service() {
     private val binder = LocalBinder()
     companion object {
         // Volumen de la música respecto al del archivo (0.0 = silencio, 1.0 = original).
-        private const val MUSIC_VOLUME = 0.35f
+        private const val MUSIC_VOLUME = 0.2f
         // Volumen de los efectos. Más alto que la música para que se oigan por encima.
         private const val EFFECTS_VOLUME = 1.0f
         // Cuántos efectos pueden sonar a la vez (por ejemplo, la cola del giro y el resultado).
         private const val MAX_EFFECT_STREAMS = 3
     }
     private var player: MediaPlayer? = null
-    private var isPrepared = false   // ¿ya terminó de cargar el MediaPlayer?
-    private var wantsToPlay = false  // ¿debe sonar en cuanto esté listo?
+    private var isPrepared = false
+    private var wantsToPlay = false
+
+    private val audioManager: AudioManager by lazy { getSystemService(AudioManager::class.java) }
+    private var focusRequest: AudioFocusRequest? = null
+    private var hasFocus = false
+    private var focusLostTemporarily = false
     // Efectos cortos. Los números son los identificadores que devuelve load().
     private var soundPool: SoundPool? = null
     private var spinSoundId = 0
@@ -48,7 +57,6 @@ class AudioService : Service() {
     private var drawSoundId = 0
     private var lossSoundId = 0
 
-    // Ajustes del jugador: los pide a la Application, que es su único dueño.
     private val preferences: AppPreferences
         get() = (application as LuckySevensApp).appPreferences
     override fun onCreate() {
@@ -96,6 +104,7 @@ class AudioService : Service() {
     // Respeta el interruptor de efectos: se lee justo antes de sonar, así el ajuste vale al instante.
     private fun playEffect(soundId: Int) {
         if (!preferences.effectsEnabled) return
+        if (focusLostTemporarily) return
         soundPool?.play(soundId, EFFECTS_VOLUME, EFFECTS_VOLUME, 1, 0, 1f)
     }
 
@@ -115,16 +124,66 @@ class AudioService : Service() {
         lossSoundId = pool.load(this, R.raw.sfx_loss, 1)
         return pool
     }
-    // Único sitio que decide si suena o no: app a la vista Y música activada.
+    // Único sitio que decide si suena o no: app a la vista, música activada Y foco de audio.
     private fun updatePlayback() {
         val shouldPlay = wantsToPlay && preferences.musicEnabled
         if (shouldPlay) {
+            // Llamada o alarma en curso: se reanuda sola cuando el sistema nos devuelva el foco.
+            if (focusLostTemporarily) return
+            // Sin foco no se suena.
+            if (!hasFocus && !requestFocus()) return
             val p = player ?: createPlayer()
             if (isPrepared && !p.isPlaying) p.start()
         } else {
-            val p = player
-            if (isPrepared && p != null && p.isPlaying) p.pause()
+            pausePlayer()
+            abandonFocus()
         }
+    }
+
+    private fun pausePlayer() {
+        val p = player
+        if (isPrepared && p != null && p.isPlaying) p.pause()
+    }
+
+    // El sistema nos avisa aquí cuando otra app (o una llamada) nos quita o nos devuelve el foco.
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                focusLostTemporarily = false
+                updatePlayback()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                focusLostTemporarily = true
+                pausePlayer()
+            }
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                pausePlayer()
+                abandonFocus()
+            }
+            // AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK: no hacemos nada, el sistema baja el volumen solo.
+        }
+    }
+
+    private fun requestFocus(): Boolean {
+        val request = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            .setOnAudioFocusChangeListener(focusListener, Handler(Looper.getMainLooper()))
+            .build()
+            .also { focusRequest = it }
+        hasFocus =
+            audioManager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        return hasFocus
+    }
+
+    private fun abandonFocus() {
+        focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        hasFocus = false
+        focusLostTemporarily = false
     }
     private fun createPlayer(): MediaPlayer {
         val p = MediaPlayer()
@@ -149,6 +208,7 @@ class AudioService : Service() {
     }
 
     override fun onDestroy() {
+        abandonFocus()
         player?.release()
         player = null
         isPrepared = false
