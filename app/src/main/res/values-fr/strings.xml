@@ -80,4 +80,6 @@
     <string name="audio_melody_error">Impossible de lire ce fichier. La mélodie officielle est utilisée.</string>
     <string name="settings_melody_pick">Choisir une chanson</string>
     <string name="settings_melody_device_none">Aucune choisie</string>
+    <string name="result_save_capture">Enregistrer la capture</string>
+    <string name="result_add_calendar">Ajouter au calendrier</string>
 </resources>

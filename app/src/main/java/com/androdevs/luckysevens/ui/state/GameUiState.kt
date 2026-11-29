@@ -29,7 +29,9 @@ data class GameUiState(
     val isSpinning: Boolean = false,
     val lastResult: SpinResult? = null,
     val canClaimBonus: Boolean = false,
-    val error: GameError? = null
+    val error: GameError? = null,
+    val effectsLaunched: Boolean = false
+
 ) {
     /** La apuesta más alta permitida con el saldo actual (0 si no hay ninguna). */
     val maxBet: Int get() = GameEngine.maxBetFor(balance)

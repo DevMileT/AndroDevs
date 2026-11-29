@@ -97,6 +97,7 @@ fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
                 onSpinAnimationFinished = viewModel::onSpinAnimationFinished,
                 onPlaySpinSound = audioConnection::playSpin,
                 onPlayResultSound = audioConnection::playResult,
+                onEffectsLaunched = viewModel::onEffectsLaunched,
                 onResultDismissed = viewModel::onResultDismissed
             )
         }

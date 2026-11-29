@@ -76,7 +76,7 @@ class GameViewModel(
     fun onSpinClicked() {
         val state = uiState
         if (!state.canSpin) return
-        uiState = state.copy(isSpinning = true, lastResult = null)
+        uiState = state.copy(isSpinning = true, lastResult = null, effectsLaunched = false)
         disposables.add(
             gameRepository.spin(state.shownBet)
                 .observeOn(mainScheduler)
@@ -97,6 +97,10 @@ class GameViewModel(
     /** Continuar o Atrás en el panel de resultado. */
     fun onResultDismissed() {
         uiState = uiState.copy(lastResult = null)
+    }
+    /** La pantalla ya lanzó los efectos de esta victoria: no se repetirán. */
+    fun onEffectsLaunched() {
+        uiState = uiState.copy(effectsLaunched = true)
     }
 
     /** Reclamar el bonus. La barrera real contra dobles pulsaciones es el UPDATE. */

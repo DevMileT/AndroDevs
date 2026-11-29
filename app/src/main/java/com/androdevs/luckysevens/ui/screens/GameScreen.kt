@@ -1,5 +1,6 @@
 package com.androdevs.luckysevens.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,9 +71,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
@@ -85,12 +89,8 @@ import com.androdevs.luckysevens.ui.state.GameUiState
 import com.androdevs.luckysevens.ui.state.GameWarning
 import com.androdevs.luckysevens.ui.util.drawableRes
 
-// Posición de las tres ventanas dentro de reel_frame.png (612 × 408 px), medida en la imagen.
-// Si se cambia la imagen del marco, solo hay que actualizar estos valores.
 private const val FRAME_WIDTH = 612f
 private const val FRAME_HEIGHT = 408f
-// Parte realmente visible del marco: el PNG tiene 42 px transparentes arriba y 66 abajo.
-// Recortarla libera espacio en pantalla sin cambiar lo que se ve.
 private const val FRAME_VISIBLE_TOP = 42f
 private const val FRAME_VISIBLE_HEIGHT = 300f
 private const val FRAME_CROP_BIAS =
@@ -176,7 +176,8 @@ fun GameScreen(
     onSpinClick: () -> Unit,
     onSpinAnimationFinished: () -> Unit,
     onPlaySpinSound: () -> Unit,                    // NUEVO
-    onPlayResultSound: (SpinOutcome) -> Unit,       // NUEVO
+    onPlayResultSound: (SpinOutcome) -> Unit,
+    onEffectsLaunched: () -> Unit,
     onResultDismissed: () -> Unit
 ) {
     // Estado SOLO de la animación (presentación): lo que se ve en reposo y las franjas al girar.
@@ -222,6 +223,16 @@ fun GameScreen(
         onPlayResultSound(finalResult.outcome) // NUEVO
         //avisa al ViewModel (cambia isSpinning, lo que cancela esta corrutina).
         onSpinAnimationFinished()
+    }
+    // Efectos de victoria (D-18): una sola vez por victoria, aunque se recree la Activity.
+    val context = LocalContext.current
+    val shown = uiState.resultToShow
+    LaunchedEffect(shown) {
+        if (shown != null && shown.outcome == SpinOutcome.WIN && !uiState.effectsLaunched) {
+            // PRUEBA TEMPORAL: en 6C se sustituye por la notificación.
+            Toast.makeText(context, "Efectos de victoria (prueba)", Toast.LENGTH_SHORT).show()
+            onEffectsLaunched()
+        }
     }
 
     // Con el panel de resultado visible, Atrás equivale a Continuar.
@@ -279,7 +290,12 @@ fun GameScreen(
 
         // El panel va después del contenido, así que se dibuja encima de él.
         uiState.resultToShow?.let { shown ->
-            ResultOverlay(result = shown, onContinueClick = onResultDismissed)
+            ResultOverlay(
+                result = shown,
+                onContinueClick = onResultDismissed,
+                onSaveCaptureClick = { /* 6D: guardar captura */ },
+                onAddToCalendarClick = { /* 6B: calendario */ }
+            )
         }
     }
 }
@@ -549,7 +565,9 @@ private fun PrizeRow(line: PrizeLine) {
 @Composable
 private fun ResultOverlay(
     result: SpinResult,
-    onContinueClick: () -> Unit
+    onContinueClick: () -> Unit,
+    onSaveCaptureClick: () -> Unit,
+    onAddToCalendarClick: () -> Unit
 ) {
     // Todo sale del SpinResult: con un saldo real, el saldo visible ya es el nuevo
     // cuando se abre el panel, así que el saldo anterior se deriva del resultado.
@@ -650,6 +668,19 @@ private fun ResultOverlay(
                 valueColor = ButtonAmber,
                 highlighted = true
             )
+            if (result.outcome == SpinOutcome.WIN) {
+                Spacer(modifier = Modifier.height(14.dp))
+                ResultActionButton(
+                    text = stringResource(R.string.result_save_capture),
+                    onClick = onSaveCaptureClick
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                ResultActionButton(
+                    text = stringResource(R.string.result_add_calendar),
+                    onClick = onAddToCalendarClick
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onContinueClick,
@@ -736,5 +767,24 @@ private fun CurvedBannerText(text: String, modifier: Modifier = Modifier) {
         drawIntoCanvas { canvas ->
             canvas.nativeCanvas.drawTextOnPath(text, path, hOffset, vOffset, paint)
         }
+    }
+}
+
+// Botón secundario del panel de victoria: borde y texto ámbar, como «Elegir canción» de Ajustes.
+@Composable
+private fun ResultActionButton(text: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(0.85f),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(2.dp, ButtonAmber),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = ButtonAmber)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
     }
 }

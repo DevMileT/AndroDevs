@@ -82,5 +82,7 @@
     <string name="audio_melody_error">No se pudo reproducir ese archivo. Suena la melodía oficial.</string>
     <string name="settings_melody_pick">Elegir canción</string>
     <string name="settings_melody_device_none">Ninguna elegida</string>
+    <string name="result_save_capture">Guardar captura</string>
+    <string name="result_add_calendar">Añadir al calendario</string>
 
 </resources>

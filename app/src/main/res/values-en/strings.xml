@@ -81,5 +81,7 @@
     <string name="audio_melody_error">Could not play that file. The official melody will play instead.</string>
     <string name="settings_melody_pick">Choose a song</string>
     <string name="settings_melody_device_none">None chosen</string>
+    <string name="result_save_capture">Save screenshot</string>
+    <string name="result_add_calendar">Add to calendar</string>
 
 </resources>
