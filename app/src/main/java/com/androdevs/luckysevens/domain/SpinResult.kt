@@ -16,5 +16,6 @@ data class SpinResult(
     val symbols: List<Symbol>,
     val prize: Int,
     val outcome: SpinOutcome,
-    val balanceAfter: Int
+    val balanceAfter: Int,
+    val historyId: Long? = null
 )

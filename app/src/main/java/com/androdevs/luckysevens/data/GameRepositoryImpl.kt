@@ -70,10 +70,11 @@ class GameRepositoryImpl(
                 put(GameDatabaseHelper.COL_BALANCE_AFTER, result.balanceAfter)
             }
             // insertOrThrow lanza una excepción si falla (insert devolvería -1 en silencio).
-            db.insertOrThrow(GameDatabaseHelper.TABLE_SPIN_HISTORY, null, historyValues)
+            // Devuelve el id de la fila nueva: hasta ahora se descartaba.
+            val historyId = db.insertOrThrow(GameDatabaseHelper.TABLE_SPIN_HISTORY, null, historyValues)
 
             db.setTransactionSuccessful() // "confirmo": sin esto, endTransaction lo deshace todo
-            return result
+            return result.copy(historyId = historyId)
         } finally {
             db.endTransaction()
         }
