@@ -35,4 +35,10 @@ interface GameRepository {
      * Devuelve true si se concedió ahora y false si ya estaba reclamado hoy.
      */
     fun claimBonus(): Single<Boolean>
+
+    /**
+     * Guarda la ubicación aproximada de una victoria en su fila del historial.
+     * Devuelve true si se actualizó la fila y false si no existe ese historyId.
+     */
+    fun saveWinLocation(historyId: Long, latitude: Double, longitude: Double): Single<Boolean>
 }

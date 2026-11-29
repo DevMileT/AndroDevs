@@ -36,6 +36,16 @@ class GameRepositoryImpl(
         Single.fromCallable { claimBonusNow() }
             .subscribeOn(Schedulers.io())
 
+    override fun saveWinLocation(
+        historyId: Long,
+        latitude: Double,
+        longitude: Double
+    ): Single<Boolean> =
+        Single.fromCallable { saveLocationNow(historyId, latitude, longitude) }
+            .subscribeOn(Schedulers.io())
+
+
+
     /**
      * Resuelve un giro y guarda saldo, récord e historial en UNA transacción:
      * o se guarda todo o no se guarda nada. Debe llamarse desde un hilo de fondo.
@@ -120,5 +130,23 @@ class GameRepositoryImpl(
             statement.bindString(4, today)
             statement.executeUpdateDelete() == 1
         }
+    }
+
+    /**
+     * Añade la ubicación a UNA fila del historial. El id va como argumento (?) y no pegado
+     * al texto de la sentencia. Devuelve true si se modificó exactamente una fila.
+     */
+    private fun saveLocationNow(historyId: Long, latitude: Double, longitude: Double): Boolean {
+        val values = ContentValues().apply {
+            put(GameDatabaseHelper.COL_LATITUDE, latitude)
+            put(GameDatabaseHelper.COL_LONGITUDE, longitude)
+        }
+        val updatedRows = helper.writableDatabase.update(
+            GameDatabaseHelper.TABLE_SPIN_HISTORY,
+            values,
+            "${GameDatabaseHelper.COL_ID} = ?",
+            arrayOf(historyId.toString())
+        )
+        return updatedRows == 1
     }
 }
