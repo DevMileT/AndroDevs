@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.androdevs.luckysevens"
-        minSdk = 26
+        minSdk = 29
 
        // 37.also { targetSdk = it }
         versionCode = 1
