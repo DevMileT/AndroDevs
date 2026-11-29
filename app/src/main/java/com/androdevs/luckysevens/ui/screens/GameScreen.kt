@@ -1,5 +1,9 @@
 package com.androdevs.luckysevens.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.CalendarContract
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -290,11 +294,20 @@ fun GameScreen(
 
         // El panel va después del contenido, así que se dibuja encima de él.
         uiState.resultToShow?.let { shown ->
+            // Los textos del evento se resuelven aquí, en la composición, con stringResource.
+            val calendarTitle = stringResource(R.string.calendar_event_title)
+            val calendarDescription = stringResource(
+                R.string.result_prize_line,
+                formatNumber(shown.prize),
+                shown.prize / shown.bet
+            )
             ResultOverlay(
                 result = shown,
                 onContinueClick = onResultDismissed,
                 onSaveCaptureClick = { /* 6D: guardar captura */ },
-                onAddToCalendarClick = { /* 6B: calendario */ }
+                onAddToCalendarClick = {
+                    openCalendarWithWin(context, calendarTitle, calendarDescription)
+                }
             )
         }
     }
@@ -767,6 +780,26 @@ private fun CurvedBannerText(text: String, modifier: Modifier = Modifier) {
         drawIntoCanvas { canvas ->
             canvas.nativeCanvas.drawTextOnPath(text, path, hOffset, vOffset, paint)
         }
+    }
+}
+// Duración del evento del calendario: 15 minutos.
+private const val CALENDAR_EVENT_DURATION_MS = 15 * 60 * 1000L
+
+// Abre la app de calendario con el evento de la victoria ya rellenado. No hace falta ningún
+// permiso: el jugador decide allí si lo guarda, lo edita o lo cancela.
+private fun openCalendarWithWin(context: Context, title: String, description: String) {
+    val begin = System.currentTimeMillis()
+    val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).apply {
+        putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+        putExtra(CalendarContract.EXTRA_EVENT_END_TIME, begin + CALENDAR_EVENT_DURATION_MS)
+        putExtra(CalendarContract.Events.TITLE, title)
+        putExtra(CalendarContract.Events.DESCRIPTION, description)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        // No hay ninguna app que sepa abrir un evento: se avisa y el juego sigue.
+        Toast.makeText(context, R.string.calendar_not_found, Toast.LENGTH_LONG).show()
     }
 }
 

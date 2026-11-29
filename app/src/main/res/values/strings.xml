@@ -84,5 +84,7 @@
     <string name="settings_melody_device_none">Ninguna elegida</string>
     <string name="result_save_capture">Guardar captura</string>
     <string name="result_add_calendar">Añadir al calendario</string>
+    <string name="calendar_event_title">Victoria en Lucky Sevens</string>
+    <string name="calendar_not_found">No hay ninguna app de calendario en este dispositivo.</string>
 
 </resources>
