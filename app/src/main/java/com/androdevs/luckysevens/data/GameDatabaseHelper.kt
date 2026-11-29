@@ -45,7 +45,9 @@ class GameDatabaseHelper(
                 $COL_SYMBOLS TEXT NOT NULL,
                 $COL_PRIZE INTEGER NOT NULL,
                 $COL_OUTCOME TEXT NOT NULL CHECK ($COL_OUTCOME IN ('WIN', 'DRAW', 'LOSS')),
-                $COL_BALANCE_AFTER INTEGER NOT NULL
+                $COL_BALANCE_AFTER INTEGER NOT NULL,
+                $COL_LATITUDE REAL,
+                $COL_LONGITUDE REAL
             )
             """.trimIndent()
         )
@@ -60,11 +62,16 @@ class GameDatabaseHelper(
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // v1 -> v2: la ubicación de las victorias (D-14). Una sentencia por execSQL.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE $TABLE_SPIN_HISTORY ADD COLUMN $COL_LATITUDE REAL")
+            db.execSQL("ALTER TABLE $TABLE_SPIN_HISTORY ADD COLUMN $COL_LONGITUDE REAL")
+        }
     }
 
     companion object {
         const val DATABASE_NAME = "lucky_sevens.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
 
         const val TABLE_PLAYER = "player"
         const val TABLE_SPIN_HISTORY = "spin_history"
@@ -79,5 +86,9 @@ class GameDatabaseHelper(
         const val COL_PRIZE = "prize"
         const val COL_OUTCOME = "outcome"
         const val COL_BALANCE_AFTER = "balance_after"
+
+        const val COL_LATITUDE = "latitude"
+        const val COL_LONGITUDE = "longitude"
+
     }
 }
