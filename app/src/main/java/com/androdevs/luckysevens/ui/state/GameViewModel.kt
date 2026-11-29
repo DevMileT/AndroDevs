@@ -103,6 +103,18 @@ class GameViewModel(
         uiState = uiState.copy(effectsLaunched = true)
     }
 
+
+    /**
+     * Guarda la ubicación aproximada de una victoria (D-14). Es un extra: si falla no se
+     * avisa al jugador y el juego sigue igual.
+     */
+    fun onWinLocationFound(historyId: Long, latitude: Double, longitude: Double) {
+        disposables.add(
+            gameRepository.saveWinLocation(historyId, latitude, longitude)
+                .subscribe({ }, { })
+        )
+    }
+
     /** Reclamar el bonus. La barrera real contra dobles pulsaciones es el UPDATE. */
     fun onClaimBonusClicked() {
         if (!uiState.canClaimBonus) return

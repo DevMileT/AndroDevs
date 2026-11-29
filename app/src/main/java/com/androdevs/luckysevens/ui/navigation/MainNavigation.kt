@@ -102,6 +102,7 @@ fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
                 onPlaySpinSound = audioConnection::playSpin,
                 onPlayResultSound = audioConnection::playResult,
                 onEffectsLaunched = viewModel::onEffectsLaunched,
+                onWinLocationFound = viewModel::onWinLocationFound,
                 wasPermissionAsked = { appPreferences.permissionsAsked },
                 onPermissionAsked = { appPreferences.permissionsAsked = true },
                 onResultDismissed = viewModel::onResultDismissed

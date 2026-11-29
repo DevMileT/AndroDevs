@@ -115,6 +115,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.androdevs.luckysevens.location.WinLocation
 
 private const val FRAME_WIDTH = 612f
 private const val FRAME_HEIGHT = 408f
@@ -205,6 +206,7 @@ fun GameScreen(
     onPlaySpinSound: () -> Unit,                    // NUEVO
     onPlayResultSound: (SpinOutcome) -> Unit,
     onEffectsLaunched: () -> Unit,
+    onWinLocationFound: (Long, Double, Double) -> Unit,
     wasPermissionAsked: () -> Boolean,
     onPermissionAsked: () -> Unit,
     onResultDismissed: () -> Unit
@@ -262,10 +264,23 @@ fun GameScreen(
     val winText = shown?.let {
         stringResource(R.string.result_prize_line, formatNumber(it.prize), it.prize / it.bet)
     }
-    // Lanza los efectos de la victoria una sola vez (D-18). Hoy: la notificación.
+    // Id de la fila del historial de esta victoria. Se lee aquí, con el panel abierto:
+    // «Continuar» borra el resultado y después ya no estaría.
+    val winHistoryId = shown?.historyId
+    // Lanza los efectos de la victoria una sola vez (D-18): la notificación y la ubicación.
     val launchWinEffects: () -> Unit = {
         if (winText != null && !uiState.effectsLaunched) {
             WinNotifications.showWin(context, winTitle, winText)
+            // Ubicación aproximada (RF-24). Solo si el jugador ya dio el permiso. Va en `scope`
+            // para que siga esperando aunque se cierre el panel con «Continuar».
+            if (winHistoryId != null && WinLocation.hasPermission(context)) {
+                scope.launch {
+                    val location = WinLocation.getApproximate(context)
+                    if (location != null) {
+                        onWinLocationFound(winHistoryId, location.latitude, location.longitude)
+                    }
+                }
+            }
             onEffectsLaunched()
         }
     }
