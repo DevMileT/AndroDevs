@@ -78,7 +78,6 @@
     <string name="settings_melody_title">Melodía</string>
     <string name="settings_melody_official">Melodía oficial</string>
     <string name="settings_melody_device">Música del dispositivo</string>
-    <string name="settings_melody_device_hint">Toca para elegir un archivo</string>
     <string name="audio_melody_error">No se pudo reproducir ese archivo. Suena la melodía oficial.</string>
     <string name="settings_melody_pick">Elegir canción</string>
     <string name="settings_melody_device_none">Ninguna elegida</string>

@@ -203,7 +203,7 @@ fun GameScreen(
     onIncreaseBet: () -> Unit,
     onSpinClick: () -> Unit,
     onSpinAnimationFinished: () -> Unit,
-    onPlaySpinSound: () -> Unit,                    // NUEVO
+    onPlaySpinSound: () -> Unit,
     onPlayResultSound: (SpinOutcome) -> Unit,
     onEffectsLaunched: () -> Unit,
     onWinLocationFound: (Long, Double, Double) -> Unit,
@@ -231,7 +231,7 @@ fun GameScreen(
         strips = finalSymbols.mapIndexed { index, final ->
             buildStrip(restSymbols[index], final, REEL_CELLS[index])
         }
-        onPlaySpinSound() // NUEVO
+        onPlaySpinSound()
         coroutineScope {
             offsets.forEachIndexed { index, offset ->
                 launch {
@@ -250,8 +250,8 @@ fun GameScreen(
         restSymbols = finalSymbols
         strips = emptyList()
         offsets.forEach { it.snapTo(0f) }
-        // Sonido del resultado: una sola vez por giro, justo cuando se abre el panel. // NUEVO
-        onPlayResultSound(finalResult.outcome) // NUEVO
+        // Sonido del resultado: una sola vez por giro, justo cuando se abre el panel. 
+        onPlayResultSound(finalResult.outcome)
         //avisa al ViewModel (cambia isSpinning, lo que cancela esta corrutina).
         onSpinAnimationFinished()
     }
