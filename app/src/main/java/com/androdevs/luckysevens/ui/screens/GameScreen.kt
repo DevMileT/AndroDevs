@@ -89,6 +89,7 @@ import kotlinx.coroutines.launch
 import com.androdevs.luckysevens.domain.PayoutTable
 import com.androdevs.luckysevens.domain.SpinOutcome
 import com.androdevs.luckysevens.domain.SpinResult
+import com.androdevs.luckysevens.domain.Symbol
 import com.androdevs.luckysevens.ui.state.GameUiState
 import com.androdevs.luckysevens.ui.state.GameWarning
 import com.androdevs.luckysevens.ui.util.drawableRes
@@ -296,11 +297,14 @@ fun GameScreen(
         uiState.resultToShow?.let { shown ->
             // Los textos del evento se resuelven aquí, en la composición, con stringResource.
             val calendarTitle = stringResource(R.string.calendar_event_title)
-            val calendarDescription = stringResource(
+            val prizeLine = stringResource(
                 R.string.result_prize_line,
                 formatNumber(shown.prize),
                 shown.prize / shown.bet
             )
+            // Segunda línea: la combinación ganadora en emojis.
+            val calendarDescription =
+                prizeLine + "\n" + shown.symbols.joinToString(" ") { it.emoji() }
             ResultOverlay(
                 result = shown,
                 onContinueClick = onResultDismissed,
@@ -820,4 +824,14 @@ private fun ResultActionButton(text: String, onClick: () -> Unit) {
             textAlign = TextAlign.Center
         )
     }
+}
+// Símbolo como emoji, para la descripción del evento del calendario (no depende del idioma).
+// Los códigos son los emojis 🍒 🍋 🍇 🍊 🔔 y 7️⃣ escritos en Unicode.
+private fun Symbol.emoji(): String = when (this) {
+    Symbol.CHERRY -> "\uD83C\uDF52"
+    Symbol.LEMON -> "\uD83C\uDF4B"
+    Symbol.GRAPE -> "\uD83C\uDF47"
+    Symbol.ORANGE -> "\uD83C\uDF4A"
+    Symbol.BELL -> "\uD83D\uDD14"
+    Symbol.SEVEN -> "7\uFE0F\u20E3"
 }
