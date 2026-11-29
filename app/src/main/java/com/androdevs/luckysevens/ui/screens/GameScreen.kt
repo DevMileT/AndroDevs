@@ -103,6 +103,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import android.content.ContentValues
+import android.graphics.Bitmap
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val FRAME_WIDTH = 612f
 private const val FRAME_HEIGHT = 408f
@@ -243,6 +255,7 @@ fun GameScreen(
     }
     // Efectos de victoria: una sola vez por victoria, aunque se recree la Activity.
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val shown = uiState.resultToShow
     // Textos de la notificación, resueltos aquí en la composición con stringResource.
     val winTitle = stringResource(R.string.result_win)
@@ -361,10 +374,22 @@ fun GameScreen(
             // Segunda línea: la combinación ganadora en emojis.
             val calendarDescription =
                 prizeLine + "\n" + shown.symbols.joinToString(" ") { it.emoji() }
+            val savedText = stringResource(R.string.capture_saved)
+            val failedText = stringResource(R.string.capture_failed)
             ResultOverlay(
                 result = shown,
                 onContinueClick = onResultDismissed,
-                onSaveCaptureClick = { /* 6D: guardar captura */ },
+                onSaveCaptureClick = { layer ->
+                    // Corrutina: convertir y guardar la imagen no debe bloquear la pantalla.
+                    scope.launch {
+                        val saved = saveCaptureToGallery(context, layer)
+                        Toast.makeText(
+                            context,
+                            if (saved) savedText else failedText,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                },
                 onAddToCalendarClick = {
                     openCalendarWithWin(context, calendarTitle, calendarDescription)
                 }
@@ -639,7 +664,7 @@ private fun PrizeRow(line: PrizeLine) {
 private fun ResultOverlay(
     result: SpinResult,
     onContinueClick: () -> Unit,
-    onSaveCaptureClick: () -> Unit,
+    onSaveCaptureClick: (GraphicsLayer) -> Unit,
     onAddToCalendarClick: () -> Unit
 ) {
     // Todo sale del SpinResult: con un saldo real, el saldo visible ya es el nuevo
@@ -648,6 +673,8 @@ private fun ResultOverlay(
     val multiplier = prize / result.bet
     val previousBalance = result.balanceAfter + result.bet - prize
     val finalBalance = result.balanceAfter
+    // Capa donde se graba la parte superior del panel para la captura (sin los botones).
+    val captureLayer = rememberGraphicsLayer()
 
     val iconRes = when (result.outcome) {
         SpinOutcome.WIN -> R.drawable.ic_trophy
@@ -681,71 +708,85 @@ private fun ResultOverlay(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                modifier = Modifier.height(56.dp)
-            )
-            //Banner único sin texto: el texto se pone encima, sobre la cinta.
-            Box(contentAlignment = Alignment.Center) {
+            // Parte superior del panel: es lo que se graba para la captura (sin botones).
+            Column(
+                modifier = Modifier
+                    .drawWithContent {
+                        // Graba lo que se dibuja dentro de la capa y lo pinta también en pantalla.
+                        captureLayer.record { this@drawWithContent.drawContent() }
+                        drawLayer(captureLayer)
+                    }
+                    // El mismo fondo que el panel, para que la imagen no salga transparente.
+                    .background(BetPanelFill, RoundedCornerShape(16.dp))
+                    .padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Image(
-                    painter = painterResource(R.drawable.banner_result),
+                    painter = painterResource(iconRes),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentScale = ContentScale.FillWidth
+                    modifier = Modifier.height(56.dp)
                 )
-                CurvedBannerText(
-                    text = stringResource(bannerTextRes),
-                    modifier = Modifier.matchParentSize()
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row {
-                result.symbols.forEach { symbol ->
+                //Banner único sin texto: el texto se pone encima, sobre la cinta.
+                Box(contentAlignment = Alignment.Center) {
                     Image(
-                        painter = painterResource(symbol.drawableRes()),
+                        painter = painterResource(R.drawable.banner_result),
                         contentDescription = null,
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        contentScale = ContentScale.FillWidth
+                    )
+                    CurvedBannerText(
+                        text = stringResource(bannerTextRes),
+                        modifier = Modifier.matchParentSize()
                     )
                 }
-            }
-            if (multiplier > 0) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(
-                        R.string.result_prize_line,
-                        formatNumber(prize),
-                        multiplier
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextLight
+                Row {
+                    result.symbols.forEach { symbol ->
+                        Image(
+                            painter = painterResource(symbol.drawableRes()),
+                            contentDescription = null,
+                            modifier = Modifier.size(44.dp)
+                        )
+                    }
+                }
+                if (multiplier > 0) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.result_prize_line,
+                            formatNumber(prize),
+                            multiplier
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextLight
+                    )
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                ResultRow(
+                    label = stringResource(R.string.result_previous_balance),
+                    value = formatNumber(previousBalance)
+                )
+                ResultRow(
+                    label = stringResource(R.string.result_bet),
+                    value = "−" + formatNumber(result.bet)
+                )
+                ResultRow(
+                    label = stringResource(R.string.result_prize),
+                    value = if (prize > 0) "+" + formatNumber(prize) else formatNumber(prize),
+                    valueColor = if (prize > 0) StatPositive else TextLight
+                )
+                ResultRow(
+                    label = stringResource(R.string.result_final_balance),
+                    value = formatNumber(finalBalance),
+                    valueColor = ButtonAmber,
+                    highlighted = true
                 )
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            ResultRow(
-                label = stringResource(R.string.result_previous_balance),
-                value = formatNumber(previousBalance)
-            )
-            ResultRow(
-                label = stringResource(R.string.result_bet),
-                value = "−" + formatNumber(result.bet)
-            )
-            ResultRow(
-                label = stringResource(R.string.result_prize),
-                value = if (prize > 0) "+" + formatNumber(prize) else formatNumber(prize),
-                valueColor = if (prize > 0) StatPositive else TextLight
-            )
-            ResultRow(
-                label = stringResource(R.string.result_final_balance),
-                value = formatNumber(finalBalance),
-                valueColor = ButtonAmber,
-                highlighted = true
-            )
             if (result.outcome == SpinOutcome.WIN) {
                 Spacer(modifier = Modifier.height(14.dp))
                 ResultActionButton(
                     text = stringResource(R.string.result_save_capture),
-                    onClick = onSaveCaptureClick
+                    onClick = { onSaveCaptureClick(captureLayer) }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 ResultActionButton(
@@ -860,6 +901,39 @@ private fun openCalendarWithWin(context: Context, title: String, description: St
     } catch (e: ActivityNotFoundException) {
         // No hay ninguna app que sepa abrir un evento: se avisa y el juego sigue.
         Toast.makeText(context, R.string.calendar_not_found, Toast.LENGTH_LONG).show()
+    }
+}
+
+// Convierte la capa grabada en una imagen PNG y la guarda en la galería (Imágenes/LuckySevens).
+// MediaStore no necesita permiso desde Android 10 (minSdk 29). Devuelve true si se guardó.
+private suspend fun saveCaptureToGallery(context: Context, layer: GraphicsLayer): Boolean {
+    return try {
+        val bitmap = layer.toImageBitmap().asAndroidBitmap()
+        // Escribir el archivo es trabajo de disco: se hace fuera del hilo principal.
+        withContext(Dispatchers.IO) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "lucky_sevens_${System.currentTimeMillis()}.png")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/LuckySevens")
+                put(MediaStore.Images.Media.IS_PENDING, 1) // oculto hasta terminar de escribir
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: return@withContext false
+            val written = resolver.openOutputStream(uri)?.use { stream ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+            } ?: false
+            if (written) {
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0) // ya visible en la galería
+                resolver.update(uri, values, null, null)
+            } else {
+                resolver.delete(uri, null, null) // no dejar un archivo a medias
+            }
+            written
+        }
+    } catch (e: Exception) {
+        false
     }
 }
 

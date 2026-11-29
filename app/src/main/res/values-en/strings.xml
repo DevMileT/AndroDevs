@@ -90,5 +90,7 @@
     <string name="permission_dialog_title">Win alerts</string>
     <string name="permission_dialog_text">Lucky Sevens can send you a notification when you win a prize. Android will ask for your permission next.</string>
     <string name="permission_dialog_decline">No, thanks</string>
+    <string name="capture_saved">Screenshot saved to the gallery.</string>
+    <string name="capture_failed">The screenshot could not be saved.</string>
 
 </resources>

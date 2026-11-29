@@ -91,5 +91,7 @@
     <string name="permission_dialog_title">Avisos de victoria</string>
     <string name="permission_dialog_text">Lucky Sevens puede avisarte con una notificación cuando ganes un premio. A continuación, Android te pedirá permiso.</string>
     <string name="permission_dialog_decline">No, gracias</string>
+    <string name="capture_saved">Captura guardada en la galería.</string>
+    <string name="capture_failed">No se pudo guardar la captura.</string>
 
 </resources>

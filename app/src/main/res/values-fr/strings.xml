@@ -89,4 +89,6 @@
     <string name="permission_dialog_title">Avis de victoire</string>
     <string name="permission_dialog_text">Lucky Sevens peut t\'envoyer une notification quand tu obtiens un gain. Android va ensuite te demander ton autorisation.</string>
     <string name="permission_dialog_decline">Non, merci</string>
+    <string name="capture_saved">Capture enregistrée dans la galerie.</string>
+    <string name="capture_failed">Impossible d\'enregistrer la capture.</string>
 </resources>
