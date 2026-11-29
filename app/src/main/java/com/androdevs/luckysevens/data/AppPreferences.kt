@@ -51,6 +51,15 @@ class AppPreferences(context: Context) {
         set(value) {
             prefs.edit().putString(KEY_DEVICE_MUSIC_NAME, value).apply()
         }
+
+
+    /** ¿Ya se mostró el diálogo de permisos de la primera victoria? Solo se pregunta una vez. */
+    var permissionsAsked: Boolean
+        get() = prefs.getBoolean(KEY_PERMISSIONS_ASKED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_PERMISSIONS_ASKED, value).apply()
+        }
+
     companion object {
         private const val FILE_NAME = "lucky_sevens_prefs"
         private const val KEY_MUSIC_ENABLED = "music_enabled"
@@ -60,5 +69,7 @@ class AppPreferences(context: Context) {
         private const val KEY_MELODY_CHOICE = "melody_choice"
         private const val KEY_DEVICE_MUSIC_URI = "device_music_uri"
         private const val KEY_DEVICE_MUSIC_NAME = "device_music_name"
+
+        private const val KEY_PERMISSIONS_ASKED = "permissions_asked"
     }
 }

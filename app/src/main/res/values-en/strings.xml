@@ -87,5 +87,8 @@
     <string name="calendar_not_found">There is no calendar app on this device.</string>
     <string name="notification_channel_name">Wins</string>
     <string name="notification_channel_description">Alerts for the prizes you win</string>
+    <string name="permission_dialog_title">Win alerts</string>
+    <string name="permission_dialog_text">Lucky Sevens can send you a notification when you win a prize. Android will ask for your permission next.</string>
+    <string name="permission_dialog_decline">No, thanks</string>
 
 </resources>

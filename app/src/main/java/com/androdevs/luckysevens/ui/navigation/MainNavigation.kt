@@ -61,6 +61,10 @@ fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
     val screenViewModelFactory = remember {
         ScreenViewModelFactory(context.applicationContext as LuckySevensApp)
     }
+
+    val appPreferences = remember {
+        (context.applicationContext as LuckySevensApp).appPreferences
+    }
     // Vuelve al Menú sin sacarlo nunca de la pila (evita problemas con pulsaciones dobles).
     val goBackToMenu: () -> Unit = {
         navController.popBackStack(Routes.MENU, inclusive = false)
@@ -98,6 +102,8 @@ fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
                 onPlaySpinSound = audioConnection::playSpin,
                 onPlayResultSound = audioConnection::playResult,
                 onEffectsLaunched = viewModel::onEffectsLaunched,
+                wasPermissionAsked = { appPreferences.permissionsAsked },
+                onPermissionAsked = { appPreferences.permissionsAsked = true },
                 onResultDismissed = viewModel::onResultDismissed
             )
         }

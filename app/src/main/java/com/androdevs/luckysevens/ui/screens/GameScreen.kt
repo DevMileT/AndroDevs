@@ -82,6 +82,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
+import androidx.core.content.ContextCompat
 import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -94,6 +95,14 @@ import com.androdevs.luckysevens.notifications.WinNotifications
 import com.androdevs.luckysevens.ui.state.GameUiState
 import com.androdevs.luckysevens.ui.state.GameWarning
 import com.androdevs.luckysevens.ui.util.drawableRes
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
 
 private const val FRAME_WIDTH = 612f
 private const val FRAME_HEIGHT = 408f
@@ -184,6 +193,8 @@ fun GameScreen(
     onPlaySpinSound: () -> Unit,                    // NUEVO
     onPlayResultSound: (SpinOutcome) -> Unit,
     onEffectsLaunched: () -> Unit,
+    wasPermissionAsked: () -> Boolean,
+    onPermissionAsked: () -> Unit,
     onResultDismissed: () -> Unit
 ) {
     // Estado SOLO de la animación (presentación): lo que se ve en reposo y las franjas al girar.
@@ -238,13 +249,51 @@ fun GameScreen(
     val winText = shown?.let {
         stringResource(R.string.result_prize_line, formatNumber(it.prize), it.prize / it.bet)
     }
-    LaunchedEffect(shown) {
-        if (shown != null && winText != null &&
-            shown.outcome == SpinOutcome.WIN && !uiState.effectsLaunched
-        ) {
+    // Lanza los efectos de la victoria una sola vez (D-18). Hoy: la notificación.
+    val launchWinEffects: () -> Unit = {
+        if (winText != null && !uiState.effectsLaunched) {
             WinNotifications.showWin(context, winTitle, winText)
             onEffectsLaunched()
         }
+    }
+    // Diálogo propio previo a la petición. rememberSaveable: sobrevive a la recreación.
+    var showPermissionDialog by rememberSaveable { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        // Lo hayan concedido o no, ya se preguntó: se lanzan los efectos de esta victoria.
+        launchWinEffects()
+    }
+    LaunchedEffect(shown) {
+        if (shown != null && shown.outcome == SpinOutcome.WIN && !uiState.effectsLaunched) {
+            if (!wasPermissionAsked() && permissionsToRequest(context).isNotEmpty()) {
+                // Los efectos se lanzan cuando el jugador responde.
+                showPermissionDialog = true
+            } else {
+                launchWinEffects()
+            }
+        }
+    }
+    if (showPermissionDialog) {
+        AlertDialog(
+            onDismissRequest = { }, // no se cierra tocando fuera: hay que elegir
+            title = { Text(stringResource(R.string.permission_dialog_title)) },
+            text = { Text(stringResource(R.string.permission_dialog_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showPermissionDialog = false
+                    onPermissionAsked()
+                    permissionLauncher.launch(permissionsToRequest(context))
+                }) { Text(stringResource(R.string.result_continue)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showPermissionDialog = false
+                    onPermissionAsked()
+                    launchWinEffects()
+                }) { Text(stringResource(R.string.permission_dialog_decline)) }
+            }
+        )
     }
 
     // Con el panel de resultado visible, Atrás equivale a Continuar.
@@ -832,6 +881,17 @@ private fun ResultActionButton(text: String, onClick: () -> Unit) {
         )
     }
 }
+
+// Permisos que faltan por pedir en la primera victoria (D-18). Hoy solo las notificaciones,
+// que son un permiso de ejecución desde Android 13 (API 33). En la Fase 7 se añade la ubicación.
+private fun permissionsToRequest(context: Context): Array<String> {
+    val needsNotifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+    return if (needsNotifications) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
+}
+
 // Símbolo como emoji, para la descripción del evento del calendario (no depende del idioma).
 // Los códigos son los emojis 🍒 🍋 🍇 🍊 🔔 y 7️⃣ escritos en Unicode.
 private fun Symbol.emoji(): String = when (this) {
