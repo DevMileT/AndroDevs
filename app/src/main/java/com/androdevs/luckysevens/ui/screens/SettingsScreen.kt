@@ -38,12 +38,24 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.semantics.Role
 import com.androdevs.luckysevens.ui.state.SettingsUiState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.ui.text.style.TextOverflow
+import com.androdevs.luckysevens.data.AppPreferences
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
     onMusicChange: (Boolean) -> Unit,
     onEffectsChange: (Boolean) -> Unit,
+    onOfficialMelodyClick: () -> Unit,
+    onDeviceMelodyClick: () -> Unit,
+    onPickMusicClick: () -> Unit,
     onBackClick: () -> Unit,
     onHelpClick: () -> Unit
 ) {
@@ -66,6 +78,26 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_effects_switch),
                     checked = uiState.effectsEnabled,
                     onCheckedChange = onEffectsChange
+                )
+            }
+            SettingsCard(title = stringResource(R.string.settings_melody_title)) {
+                RadioRow(
+                    label = stringResource(R.string.settings_melody_official),
+                    detail = null,
+                    selected = uiState.melodyChoice == AppPreferences.MELODY_OFFICIAL,
+                    onClick = onOfficialMelodyClick
+                )
+                RadioRow(
+                    label = stringResource(R.string.settings_melody_device),
+                    detail = uiState.deviceMusicName
+                        ?: stringResource(R.string.settings_melody_device_none),
+                    selected = uiState.melodyChoice == AppPreferences.MELODY_DEVICE,
+                    enabled = uiState.deviceMusicName != null,
+                    onClick = onDeviceMelodyClick
+                )
+                ActionRow(
+                    label = stringResource(R.string.settings_melody_pick),
+                    onClick = onPickMusicClick
                 )
             }
             InfoCard(
@@ -207,5 +239,73 @@ private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean
                 uncheckedBorderColor = TextLight
             )
         )
+    }
+}
+
+// Fila con un botón de opción (radio). Toda la fila es pulsable; detail es un texto pequeño debajo.
+@Composable
+private fun RadioRow(
+    label: String,
+    detail: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true
+) {
+    // Fila desactivada: se ve más apagada y no responde al toque.
+    val textAlpha = if (enabled) 1f else 0.5f
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            enabled = enabled,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = ButtonAmber,
+                unselectedColor = TextLight,
+                disabledUnselectedColor = TextLight.copy(alpha = 0.5f)
+            )
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextLight.copy(alpha = textAlpha)
+            )
+            if (detail != null) {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextLight.copy(alpha = 0.7f * textAlpha),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+/// Botón de acción (no una opción): borde y texto en ámbar, para que se vea que se puede pulsar.
+@Composable
+private fun ActionRow(label: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(2.dp, ButtonAmber),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = ButtonAmber)
+    ) {
+        Text(text = label, fontWeight = FontWeight.Bold)
     }
 }

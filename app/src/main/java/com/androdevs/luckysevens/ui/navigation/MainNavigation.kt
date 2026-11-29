@@ -33,6 +33,12 @@ import com.androdevs.luckysevens.ui.state.StatsViewModel
 import com.androdevs.luckysevens.ui.screens.HelpScreen
 import com.androdevs.luckysevens.audio.AudioConnection
 import com.androdevs.luckysevens.ui.state.SettingsViewModel
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 @Composable
 fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
     val navController = rememberNavController()
@@ -108,6 +114,24 @@ fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
         }
         composable(Routes.SETTINGS) {
             val settingsViewModel: SettingsViewModel = viewModel(factory = screenViewModelFactory)
+            // Selector de archivos del sistema: no pide permisos. Devuelve la URI elegida o null.
+            val pickMusicLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument()
+            ) { uri: Uri? ->
+                if (uri != null) {
+                    // Para que el acceso siga valiendo después de reiniciar el móvil.
+                    try {
+                        context.contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    } catch (e: SecurityException) {
+                        // No se pudo conservar: valdrá hasta que se reinicie el móvil.
+                    }
+                    settingsViewModel.onDeviceMusicPicked(uri.toString(), displayNameOf(context, uri))
+                    audioConnection.refreshSettings()
+                }
+            }
             SettingsScreen(
                 uiState = settingsViewModel.uiState,
                 onMusicChange = { enabled ->
@@ -116,6 +140,15 @@ fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
                     audioConnection.refreshSettings()
                 },
                 onEffectsChange = settingsViewModel::onEffectsChange,
+                onOfficialMelodyClick = {
+                    settingsViewModel.onOfficialMelodySelected()
+                    audioConnection.refreshSettings()
+                },
+                onDeviceMelodyClick = {
+                    settingsViewModel.onDeviceMelodySelected()
+                    audioConnection.refreshSettings()
+                },
+                onPickMusicClick = { pickMusicLauncher.launch(arrayOf("audio/*")) },
                 onBackClick = goBackToMenu,
                 onHelpClick = { navController.navigate(Routes.HELP) }
             )
@@ -131,4 +164,16 @@ private fun errorTextRes(error: GameError): Int = when (error) {
     GameError.LOAD_FAILED -> R.string.error_load_failed
     GameError.SPIN_FAILED -> R.string.error_spin_failed
     GameError.BONUS_FAILED -> R.string.error_bonus_failed
+}
+
+// Nombre del archivo que ha elegido el jugador, para enseñarlo en Ajustes.
+private fun displayNameOf(context: Context, uri: Uri): String {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { cursor ->
+            val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (column >= 0 && cursor.moveToFirst()) {
+                cursor.getString(column)?.let { return it }
+            }
+        }
+    return uri.lastPathSegment ?: ""
 }

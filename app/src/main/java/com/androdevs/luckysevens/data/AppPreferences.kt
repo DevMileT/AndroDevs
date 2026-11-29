@@ -30,9 +30,35 @@ class AppPreferences(context: Context) {
         set(value) {
             prefs.edit().putBoolean(KEY_EFFECTS_ENABLED, value).apply()
         }
+
+    /** Qué melodía suena: MELODY_OFFICIAL (por defecto) o MELODY_DEVICE. */
+    var melodyChoice: String
+        get() = prefs.getString(KEY_MELODY_CHOICE, MELODY_OFFICIAL) ?: MELODY_OFFICIAL
+        set(value) {
+            prefs.edit().putString(KEY_MELODY_CHOICE, value).apply()
+        }
+
+    /** Dirección (URI) de la música elegida en el dispositivo, o null si no hay ninguna. */
+    var deviceMusicUri: String?
+        get() = prefs.getString(KEY_DEVICE_MUSIC_URI, null)
+        set(value) {
+            prefs.edit().putString(KEY_DEVICE_MUSIC_URI, value).apply()
+        }
+
+    /** Nombre del archivo elegido, para enseñarlo en Ajustes. */
+    var deviceMusicName: String?
+        get() = prefs.getString(KEY_DEVICE_MUSIC_NAME, null)
+        set(value) {
+            prefs.edit().putString(KEY_DEVICE_MUSIC_NAME, value).apply()
+        }
     companion object {
         private const val FILE_NAME = "lucky_sevens_prefs"
         private const val KEY_MUSIC_ENABLED = "music_enabled"
         private const val KEY_EFFECTS_ENABLED = "effects_enabled"
+        const val MELODY_OFFICIAL = "official"
+        const val MELODY_DEVICE = "device"
+        private const val KEY_MELODY_CHOICE = "melody_choice"
+        private const val KEY_DEVICE_MUSIC_URI = "device_music_uri"
+        private const val KEY_DEVICE_MUSIC_NAME = "device_music_name"
     }
 }

@@ -15,7 +15,9 @@ import com.androdevs.luckysevens.data.AppPreferences
 /** Lo que muestra la pantalla de Ajustes en su parte de sonido. */
 data class SettingsUiState(
     val musicEnabled: Boolean = true,
-    val effectsEnabled: Boolean = true
+    val effectsEnabled: Boolean = true,
+    val melodyChoice: String = AppPreferences.MELODY_OFFICIAL,
+    val deviceMusicName: String? = null
 )
 
 /**
@@ -29,7 +31,9 @@ class SettingsViewModel(
     var uiState by mutableStateOf(
         SettingsUiState(
             musicEnabled = preferences.musicEnabled,
-            effectsEnabled = preferences.effectsEnabled
+            effectsEnabled = preferences.effectsEnabled,
+            melodyChoice = preferences.melodyChoice,
+            deviceMusicName = preferences.deviceMusicName
         )
     )
         private set
@@ -41,5 +45,27 @@ class SettingsViewModel(
     fun onEffectsChange(enabled: Boolean) {
         preferences.effectsEnabled = enabled
         uiState = uiState.copy(effectsEnabled = enabled)
+    }
+
+    fun onOfficialMelodySelected() {
+        preferences.melodyChoice = AppPreferences.MELODY_OFFICIAL
+        uiState = uiState.copy(melodyChoice = AppPreferences.MELODY_OFFICIAL)
+    }
+    // Activa la canción del dispositivo que ya estaba guardada, sin abrir el selector.
+    fun onDeviceMelodySelected() {
+        // Si todavía no hay ninguna guardada, no hay nada que activar.
+        if (preferences.deviceMusicUri == null) return
+        preferences.melodyChoice = AppPreferences.MELODY_DEVICE
+        uiState = uiState.copy(melodyChoice = AppPreferences.MELODY_DEVICE)
+    }
+
+    fun onDeviceMusicPicked(uri: String, name: String) {
+        preferences.deviceMusicUri = uri
+        preferences.deviceMusicName = name
+        preferences.melodyChoice = AppPreferences.MELODY_DEVICE
+        uiState = uiState.copy(
+            melodyChoice = AppPreferences.MELODY_DEVICE,
+            deviceMusicName = name
+        )
     }
 }

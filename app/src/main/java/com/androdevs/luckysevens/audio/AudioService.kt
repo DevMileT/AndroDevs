@@ -21,6 +21,8 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
+import android.widget.Toast
 
 /**
  * Servicio de audio de la app: iniciado y enlazado.
@@ -44,6 +46,7 @@ class AudioService : Service() {
     }
     private var player: MediaPlayer? = null
     private var isPrepared = false
+    private var playingSource: String? = null  // melodía con la que se creó el reproductor actual
     private var wantsToPlay = false
 
     private val audioManager: AudioManager by lazy { getSystemService(AudioManager::class.java) }
@@ -125,6 +128,7 @@ class AudioService : Service() {
         return pool
     }
     // Único sitio que decide si suena o no: app a la vista, música activada Y foco de audio.
+    // Único sitio que decide si suena o no: app a la vista, música activada Y foco de audio.
     private fun updatePlayback() {
         val shouldPlay = wantsToPlay && preferences.musicEnabled
         if (shouldPlay) {
@@ -132,6 +136,8 @@ class AudioService : Service() {
             if (focusLostTemporarily) return
             // Sin foco no se suena.
             if (!hasFocus && !requestFocus()) return
+            // Si el jugador ha cambiado de melodía, se suelta el reproductor viejo.
+            if (player != null && playingSource != wantedSource()) releasePlayer()
             val p = player ?: createPlayer()
             if (isPrepared && !p.isPlaying) p.start()
         } else {
@@ -186,6 +192,7 @@ class AudioService : Service() {
         focusLostTemporarily = false
     }
     private fun createPlayer(): MediaPlayer {
+        val source = wantedSource()
         val p = MediaPlayer()
         p.setAudioAttributes(
             AudioAttributes.Builder()
@@ -193,8 +200,20 @@ class AudioService : Service() {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build()
         )
-        resources.openRawResourceFd(R.raw.music_official).use { afd ->
-            p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+        try {
+            if (source == AppPreferences.MELODY_OFFICIAL) {
+                resources.openRawResourceFd(R.raw.music_official).use { afd ->
+                    p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                }
+            } else {
+                p.setDataSource(applicationContext, Uri.parse(source))
+            }
+        } catch (e: Exception) {
+            // El archivo elegido no se puede abrir: se vuelve a la oficial.
+            p.release()
+            if (source == AppPreferences.MELODY_OFFICIAL) throw e
+            fallBackToOfficial()
+            return createPlayer()
         }
         p.isLooping = true
         p.setVolume(MUSIC_VOLUME, MUSIC_VOLUME)
@@ -202,9 +221,47 @@ class AudioService : Service() {
             isPrepared = true
             updatePlayback()
         }
+        p.setOnErrorListener { _, _, _ ->
+            onPlayerError()
+            true
+        }
         p.prepareAsync()
         player = p
+        playingSource = source
         return p
+    }
+
+    // Qué melodía toca ahora: la URI elegida, o la oficial.
+    private fun wantedSource(): String {
+        val uri = preferences.deviceMusicUri
+        return if (preferences.melodyChoice == AppPreferences.MELODY_DEVICE && uri != null) {
+            uri
+        } else {
+            AppPreferences.MELODY_OFFICIAL
+        }
+    }
+
+    private fun releasePlayer() {
+        player?.release()
+        player = null
+        isPrepared = false
+        playingSource = null
+    }
+
+    // Vuelve a la melodía oficial y avisa al jugador de por qué.
+    private fun fallBackToOfficial() {
+        preferences.melodyChoice = AppPreferences.MELODY_OFFICIAL
+        Toast.makeText(applicationContext, R.string.audio_melody_error, Toast.LENGTH_LONG).show()
+    }
+
+    // El reproductor ha fallado: se suelta y, si era un archivo del dispositivo, se vuelve a la oficial.
+    private fun onPlayerError() {
+        val failedSource = playingSource
+        releasePlayer()
+        if (failedSource != null && failedSource != AppPreferences.MELODY_OFFICIAL) {
+            fallBackToOfficial()
+            updatePlayback()
+        }
     }
 
     override fun onDestroy() {

@@ -74,4 +74,12 @@
     <string name="settings_sound_title">Sound</string>
     <string name="settings_music_switch">Background music</string>
     <string name="settings_effects_switch">Sound effects</string>
+    <string name="settings_melody_title">Melody</string>
+    <string name="settings_melody_official">Official melody</string>
+    <string name="settings_melody_device">Music from your device</string>
+    <string name="settings_melody_device_hint">Tap to choose a file</string>
+    <string name="audio_melody_error">Could not play that file. The official melody will play instead.</string>
+    <string name="settings_melody_pick">Choose a song</string>
+    <string name="settings_melody_device_none">None chosen</string>
+
 </resources>

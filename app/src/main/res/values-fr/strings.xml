@@ -73,4 +73,11 @@
     <string name="settings_sound_title">Son</string>
     <string name="settings_music_switch">Musique de fond</string>
     <string name="settings_effects_switch">Effets sonores</string>
+    <string name="settings_melody_title">Mélodie</string>
+    <string name="settings_melody_official">Mélodie officielle</string>
+    <string name="settings_melody_device">Musique de l\'appareil</string>
+    <string name="settings_melody_device_hint">Appuie pour choisir un fichier</string>
+    <string name="audio_melody_error">Impossible de lire ce fichier. La mélodie officielle est utilisée.</string>
+    <string name="settings_melody_pick">Choisir une chanson</string>
+    <string name="settings_melody_device_none">Aucune choisie</string>
 </resources>
