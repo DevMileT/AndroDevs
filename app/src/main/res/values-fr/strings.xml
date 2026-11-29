@@ -84,4 +84,6 @@
     <string name="result_add_calendar">Ajouter au calendrier</string>
     <string name="calendar_event_title">Victoire à Lucky Sevens</string>
     <string name="calendar_not_found">Aucune application de calendrier sur cet appareil.</string>
+    <string name="notification_channel_name">Victoires</string>
+    <string name="notification_channel_description">Avis des gains que tu obtiens</string>
 </resources>

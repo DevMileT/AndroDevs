@@ -85,5 +85,7 @@
     <string name="result_add_calendar">Add to calendar</string>
     <string name="calendar_event_title">Lucky Sevens win</string>
     <string name="calendar_not_found">There is no calendar app on this device.</string>
+    <string name="notification_channel_name">Wins</string>
+    <string name="notification_channel_description">Alerts for the prizes you win</string>
 
 </resources>

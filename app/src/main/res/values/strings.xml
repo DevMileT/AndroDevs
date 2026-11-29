@@ -86,5 +86,7 @@
     <string name="result_add_calendar">Añadir al calendario</string>
     <string name="calendar_event_title">Victoria en Lucky Sevens</string>
     <string name="calendar_not_found">No hay ninguna app de calendario en este dispositivo.</string>
+    <string name="notification_channel_name">Victorias</string>
+    <string name="notification_channel_description">Avisos de los premios que ganas</string>
 
 </resources>

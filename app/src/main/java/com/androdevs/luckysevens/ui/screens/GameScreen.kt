@@ -90,6 +90,7 @@ import com.androdevs.luckysevens.domain.PayoutTable
 import com.androdevs.luckysevens.domain.SpinOutcome
 import com.androdevs.luckysevens.domain.SpinResult
 import com.androdevs.luckysevens.domain.Symbol
+import com.androdevs.luckysevens.notifications.WinNotifications
 import com.androdevs.luckysevens.ui.state.GameUiState
 import com.androdevs.luckysevens.ui.state.GameWarning
 import com.androdevs.luckysevens.ui.util.drawableRes
@@ -229,13 +230,19 @@ fun GameScreen(
         //avisa al ViewModel (cambia isSpinning, lo que cancela esta corrutina).
         onSpinAnimationFinished()
     }
-    // Efectos de victoria (D-18): una sola vez por victoria, aunque se recree la Activity.
+    // Efectos de victoria: una sola vez por victoria, aunque se recree la Activity.
     val context = LocalContext.current
     val shown = uiState.resultToShow
+    // Textos de la notificación, resueltos aquí en la composición con stringResource.
+    val winTitle = stringResource(R.string.result_win)
+    val winText = shown?.let {
+        stringResource(R.string.result_prize_line, formatNumber(it.prize), it.prize / it.bet)
+    }
     LaunchedEffect(shown) {
-        if (shown != null && shown.outcome == SpinOutcome.WIN && !uiState.effectsLaunched) {
-            // PRUEBA TEMPORAL: en 6C se sustituye por la notificación.
-            Toast.makeText(context, "Efectos de victoria (prueba)", Toast.LENGTH_SHORT).show()
+        if (shown != null && winText != null &&
+            shown.outcome == SpinOutcome.WIN && !uiState.effectsLaunched
+        ) {
+            WinNotifications.showWin(context, winTitle, winText)
             onEffectsLaunched()
         }
     }

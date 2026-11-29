@@ -19,6 +19,7 @@ import com.androdevs.luckysevens.domain.HistoryRepository
 import com.androdevs.luckysevens.domain.RandomReelGenerator
 import com.androdevs.luckysevens.domain.SystemDateProvider
 import com.androdevs.luckysevens.data.AppPreferences
+import com.androdevs.luckysevens.notifications.WinNotifications
 
 /**
  * Punto único donde se crean el helper de SQLite y los repositorios: una
@@ -35,4 +36,10 @@ class LuckySevensApp : Application() {
     val historyRepository: HistoryRepository by lazy { HistoryRepositoryImpl(helper) }
     val bonusRules: BonusRules by lazy { BonusRules(dateProvider) }
     val appPreferences: AppPreferences by lazy { AppPreferences(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Android exige el canal antes de publicar notificaciones: se crea al arrancar.
+        WinNotifications.createChannel(this)
+    }
 }
