@@ -52,12 +52,18 @@ class GameViewModelTest {
                 .copy(lastBonusDate = TODAY)
             return Single.just(true)
         }
-    }
 
-    private companion object {
+        override fun saveWinLocation(
+            historyId: Long,
+            latitude: Double,
+            longitude: Double
+        ): Single<Boolean> = Single.just(true)
+    }                                  // <-- cierra FakeGameRepository
+
+    private companion object {         // <-- tiene que seguir FUERA de la clase de arriba
         val TODAY: LocalDate = LocalDate.of(2026, 11, 2)
     }
-
+    
     private val repository = FakeGameRepository()
     private val rules = BonusRules(object : DateProvider {
         override fun today(): LocalDate = TODAY
