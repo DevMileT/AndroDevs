@@ -54,7 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 
 
 // Separación vertical entre los botones del Menú. En el mockup eran 33 px (≈ 44 dp);
-private val MenuButtonSpacing = 28.dp
+private val MenuButtonSpacing = 16.dp
 
 @Composable
 fun MenuScreen(
