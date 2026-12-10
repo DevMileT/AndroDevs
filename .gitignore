@@ -31,5 +31,7 @@ keystore.properties
 .env
 .env.*
 secrets.properties
+# Configuración de Firebase: decisión del equipo, no se sube a Git
+app/google-services.json
 
 .kotlin/
