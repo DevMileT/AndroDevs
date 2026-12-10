@@ -59,7 +59,12 @@ class AppPreferences(context: Context) {
         set(value) {
             prefs.edit().putBoolean(KEY_PERMISSIONS_ASKED, value).apply()
         }
-
+    /** ¿Ya vio el jugador el aviso de privacidad de las funciones online? Solo se muestra una vez (D-40). */
+    var onlinePrivacySeen: Boolean
+        get() = prefs.getBoolean(KEY_ONLINE_PRIVACY_SEEN, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_ONLINE_PRIVACY_SEEN, value).apply()
+        }
     companion object {
         private const val FILE_NAME = "lucky_sevens_prefs"
         private const val KEY_MUSIC_ENABLED = "music_enabled"
@@ -71,5 +76,6 @@ class AppPreferences(context: Context) {
         private const val KEY_DEVICE_MUSIC_NAME = "device_music_name"
 
         private const val KEY_PERMISSIONS_ASKED = "permissions_asked_v2"
+        private const val KEY_ONLINE_PRIVACY_SEEN = "online_privacy_seen"
     }
 }
