@@ -20,6 +20,8 @@ import com.androdevs.luckysevens.domain.RandomReelGenerator
 import com.androdevs.luckysevens.domain.SystemDateProvider
 import com.androdevs.luckysevens.data.AppPreferences
 import com.androdevs.luckysevens.notifications.WinNotifications
+import com.androdevs.luckysevens.data.remote.OnlineRepositoryImpl
+import com.androdevs.luckysevens.domain.OnlineRepository
 
 /**
  * Punto único donde se crean el helper de SQLite y los repositorios: una
@@ -36,6 +38,7 @@ class LuckySevensApp : Application() {
     val historyRepository: HistoryRepository by lazy { HistoryRepositoryImpl(helper) }
     val bonusRules: BonusRules by lazy { BonusRules(dateProvider) }
     val appPreferences: AppPreferences by lazy { AppPreferences(this) }
+    val onlineRepository: OnlineRepository by lazy { OnlineRepositoryImpl() }
 
     override fun onCreate() {
         super.onCreate()
