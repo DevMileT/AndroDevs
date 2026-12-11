@@ -90,5 +90,9 @@
     <string name="permission_dialog_decline">Non, merci</string>
     <string name="capture_saved">Capture enregistrée dans la galerie.</string>
     <string name="capture_failed">Impossible d\'enregistrer la capture.</string>
+    <string name="privacy_notice_title">Fonctions en ligne</string>
+    <string name="privacy_notice_text">Pour utiliser le classement et la cagnotte, ton prénom, ton record, l\'identifiant de ton compte et tes contributions à la cagnotte sont publiés. Ton e-mail et ta photo ne sont pas envoyés. Les données publiées ne peuvent pas être supprimées depuis l\'application. Le jeu fonctionne sans compte.</string>
+    <string name="privacy_notice_continue">Continuer</string>
+    <string name="privacy_notice_cancel">Annuler</string>
 
 </resources>
