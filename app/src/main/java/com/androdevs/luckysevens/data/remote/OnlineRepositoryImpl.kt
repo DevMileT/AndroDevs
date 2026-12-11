@@ -18,11 +18,11 @@ import com.google.firebase.auth.GoogleAuthProvider
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Single
 
-/** Nombre que se publica si la cuenta de Google no tiene nombre (RF-29). */
+/** Nombre que se publica si la cuenta de Google no tiene nombre. */
 const val DEFAULT_PLAYER_NAME = "Jugador"
 
 /**
- * Funciones online con Firebase. Por ahora solo la sesión (Fase 4).
+ * Funciones online con Firebase. Por ahora solo la sesión.
  * Firebase avisa con callbacks; aquí se convierten en Single y Completable para que el
  * ViewModel los use igual que los de GameRepository.
  */
@@ -59,11 +59,11 @@ class OnlineRepositoryImpl(
         }
 }
 
-/** Nombre de pila: la primera palabra del nombre de la cuenta, o "Jugador" si no hay (D-25, RF-29). */
+/** Nombre de pila: la primera palabra del nombre de la cuenta, o "Jugador" si no hay. */
 internal fun firstNameOf(displayName: String?): String =
     displayName?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() } ?: DEFAULT_PLAYER_NAME
 
-/** Traduce un fallo del SDK a uno de los cuatro tipos de D-38. */
+/** Traduce un fallo del SDK a uno de los cuatro tipos. */
 internal fun toRemoteException(error: Throwable): RemoteException = when (error) {
     is RemoteException -> error
     is FirebaseNetworkException -> RemoteException(RemoteError.NO_CONNECTION, error)

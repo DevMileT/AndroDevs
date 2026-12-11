@@ -19,12 +19,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Pruebas de PC de la parte de sesión del RankingViewModel, con un repositorio falso. */
 class RankingViewModelTest {
 
     private val repository = FakeOnlineRepository()
 
-    // trampoline: el trabajo corre al momento y en el mismo hilo, así las pruebas son síncronas.
+
     private fun createViewModel() = RankingViewModel(repository, Schedulers.trampoline())
 
     @Test

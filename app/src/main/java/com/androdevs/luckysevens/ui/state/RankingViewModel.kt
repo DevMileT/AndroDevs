@@ -24,8 +24,8 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 
 /**
- * Estado y acciones de lo online. Un solo ViewModel para toda la app (D-49): el Menú y
- * Ranking comparten la misma sesión. Por ahora solo gestiona la sesión (Fase 4).
+ * Estado y acciones de lo online. Un solo ViewModel para toda la app: el Menú y
+ * Ranking comparten la misma sesión. Por ahora solo gestiona la sesión.
  */
 class RankingViewModel(
     private val onlineRepository: OnlineRepository,
@@ -41,7 +41,7 @@ class RankingViewModel(
         loadSession()
     }
 
-    /** Espera la primera respuesta de Auth (D-37). Mientras tanto, session es null. */
+    /** Espera la primera respuesta de Auth. Mientras tanto, session es null. */
     private fun loadSession() {
         disposables.add(
             onlineRepository.observeSessionOnce()
@@ -56,7 +56,7 @@ class RankingViewModel(
     }
 
     /**
-     * La ventana de cuentas de Google devolvió un token (D-42). Se cambia por una sesión de
+     * La ventana de cuentas de Google devolvió un token. Se cambia por una sesión de
      * Firebase y, al terminar, se vuelve a preguntar por el estado de la sesión.
      */
     fun onSignInTokenReceived(idToken: String) {
@@ -79,7 +79,7 @@ class RankingViewModel(
         uiState = uiState.copy(error = error)
     }
 
-    /** Cerrar sesión: sin confirmación y sin tocar los datos locales (D-44). */
+    /** Cerrar sesión: sin confirmación y sin tocar los datos locales. */
     fun onSignOutClicked() {
         disposables.add(
             onlineRepository.signOut()

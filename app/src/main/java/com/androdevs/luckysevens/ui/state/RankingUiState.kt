@@ -11,9 +11,9 @@ import com.androdevs.luckysevens.domain.RemoteError
 import com.androdevs.luckysevens.domain.SessionState
 
 /**
- * Estado de lo online. Por ahora solo la sesión (Fase 4); el ranking y el bote se añadirán después.
+ * Estado de lo online. Por ahora solo la sesión; el ranking y el bote se añadirán después.
  *
- * session es null mientras se espera la primera respuesta de Firebase Auth (D-37): la
+ * session es null mientras se espera la primera respuesta de Firebase Auth: la
  * pantalla debe mostrar "Cargando" y no decidir todavía si ofrece iniciar sesión.
  */
 data class RankingUiState(

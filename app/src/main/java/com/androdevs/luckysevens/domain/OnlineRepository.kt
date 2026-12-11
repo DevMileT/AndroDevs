@@ -20,7 +20,7 @@ import io.reactivex.rxjava3.core.Single
 interface OnlineRepository {
 
     /**
-     * Espera la primera respuesta de Firebase Auth y dice si hay sesión (D-37). Al arrancar,
+     * Espera la primera respuesta de Firebase Auth y dice si hay sesión. Al arrancar,
      * Auth recupera la sesión guardada y no es instantáneo: preguntar demasiado pronto podría
      * decir "sin sesión" a quien ya la tenía.
      */
@@ -29,6 +29,6 @@ interface OnlineRepository {
     /** Cambia el token de Google (la ventana de cuentas) por una sesión de Firebase. */
     fun signInWithGoogleToken(idToken: String): Completable
 
-    /** Cierra la sesión. No toca los datos locales ni lo ya publicado (D-44). */
+    /** Cierra la sesión. No toca los datos locales ni lo ya publicado. */
     fun signOut(): Completable
 }
