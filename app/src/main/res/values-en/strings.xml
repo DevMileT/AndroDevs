@@ -95,5 +95,7 @@
     <string name="privacy_notice_text">To use the leaderboard and the pot, your first name, your record, your account identifier and your contributions to the pot are published. Your email and photo are not sent. Published data cannot be deleted from the app. The game works without an account.</string>
     <string name="privacy_notice_continue">Continue</string>
     <string name="privacy_notice_cancel">Cancel</string>
+    <string name="menu_sign_in">Sign in</string>
+    <string name="menu_sign_out">Sign out</string>
 
 </resources>

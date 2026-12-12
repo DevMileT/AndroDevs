@@ -94,5 +94,7 @@
     <string name="privacy_notice_text">Pour utiliser le classement et la cagnotte, ton prénom, ton record, l\'identifiant de ton compte et tes contributions à la cagnotte sont publiés. Ton e-mail et ta photo ne sont pas envoyés. Les données publiées ne peuvent pas être supprimées depuis l\'application. Le jeu fonctionne sans compte.</string>
     <string name="privacy_notice_continue">Continuer</string>
     <string name="privacy_notice_cancel">Annuler</string>
+    <string name="menu_sign_in">Se connecter</string>
+    <string name="menu_sign_out">Se déconnecter</string>
 
 </resources>

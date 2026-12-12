@@ -51,7 +51,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextAlign
-
+import com.androdevs.luckysevens.domain.SessionState
 
 // Separación vertical entre los botones del Menú. En el mockup eran 33 px (≈ 44 dp);
 private val MenuButtonSpacing = 16.dp
@@ -64,9 +64,14 @@ fun MenuScreen(
     onHistoryClick: () -> Unit,
     onStatsClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onClaimBonusClick: () -> Unit
+    onClaimBonusClick: () -> Unit,
+    session: SessionState?,
+    onSignInClick: () -> Unit,
+    onSignOutClick: () -> Unit
 ) {
+
     Column(
+
         modifier = Modifier.fillMaxSize().systemBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -85,6 +90,9 @@ fun MenuScreen(
                 onHistoryClick = onHistoryClick,
                 onStatsClick = onStatsClick,
                 onSettingsClick = onSettingsClick,
+                session = session,
+                onSignInClick = onSignInClick,
+                onSignOutClick = onSignOutClick,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 8.dp)
@@ -208,13 +216,17 @@ private fun MenuButton(
     }
 }
 // Icono de tres rayas con su desplegable de navegación.
-// Ofrece las mismas cuatro opciones que los botones; el bonus no entra porque no es navegación.
+// Ofrece las mismas cuatro opciones que los botones (el bonus no entra porque no es navegación)
+// y, según la sesión, "Iniciar sesión" o "Cerrar sesión". Con session = null (cargando) no ofrece ninguna.
 @Composable
 private fun NavigationDropdown(
     onPlayClick: () -> Unit,
     onHistoryClick: () -> Unit,
     onStatsClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    session: SessionState?,
+    onSignInClick: () -> Unit,
+    onSignOutClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -259,6 +271,23 @@ private fun NavigationDropdown(
                     onSettingsClick()
                 }
             )
+            when (session) {
+                null -> Unit // todavía se está leyendo la sesión: no se ofrece nada
+                SessionState.SignedOut -> DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_sign_in)) },
+                    onClick = {
+                        expanded = false
+                        onSignInClick()
+                    }
+                )
+                is SessionState.SignedIn -> DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_sign_out)) },
+                    onClick = {
+                        expanded = false
+                        onSignOutClick()
+                    }
+                )
+            }
         }
     }
 }

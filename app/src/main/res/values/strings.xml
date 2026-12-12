@@ -96,5 +96,7 @@
     <string name="privacy_notice_text">Para usar el ranking y el bote se publican tu nombre de pila, tu récord, el identificador de tu cuenta y tus aportaciones al bote. No se envían tu correo ni tu foto. Los datos publicados no se pueden borrar desde la aplicación. El juego funciona sin cuenta.</string>
     <string name="privacy_notice_continue">Continuar</string>
     <string name="privacy_notice_cancel">Cancelar</string>
+    <string name="menu_sign_in">Iniciar sesión</string>
+    <string name="menu_sign_out">Cerrar sesión</string>
 
 </resources>

@@ -51,7 +51,7 @@ fun MainNavigation(
     // El saldo y el bonus vienen del GameViewModel (SQLite) y se pasan a las pantallas que los
     // muestran: Menú y Juego. Si el estado cambia, estas pantallas se repintan.
     val uiState = viewModel.uiState
-
+    val rankingState = rankingViewModel.uiState
     // Aviso breve si algo falla al leer o guardar (sin mockup: diseño provisional).
     val context = LocalContext.current
     // El texto se resuelve aquí, en la composición, con stringResource: así sigue al idioma del móvil.
@@ -94,7 +94,10 @@ fun MainNavigation(
                 onHistoryClick = { navController.navigate(Routes.HISTORY) },
                 onStatsClick = { navController.navigate(Routes.STATS) },
                 onSettingsClick = { navController.navigate(Routes.SETTINGS) },
-                onClaimBonusClick = viewModel::onClaimBonusClicked
+                onClaimBonusClick = viewModel::onClaimBonusClicked,
+                session = rankingState.session,
+                onSignInClick = { /* se conecta en el 4G-3 */ },
+                onSignOutClick = rankingViewModel::onSignOutClicked
             )
         }
         composable(Routes.GAME) {
