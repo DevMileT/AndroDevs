@@ -14,12 +14,18 @@ import com.androdevs.luckysevens.ui.state.GameViewModel
 import com.androdevs.luckysevens.ui.state.GameViewModelFactory
 import com.androdevs.luckysevens.ui.theme.LuckySevensTheme
 import com.androdevs.luckysevens.audio.AudioConnection
+import com.androdevs.luckysevens.ui.state.RankingViewModel
+import com.androdevs.luckysevens.ui.state.RankingViewModelFactory
 
 class MainActivity : ComponentActivity() {
 
     // Un único GameViewModel para toda la app; la factory le da sus dependencias.
     private val gameViewModel: GameViewModel by viewModels {
         GameViewModelFactory(application as LuckySevensApp)
+    }
+    // Un único RankingViewModel para toda la app: el Menú y Ranking comparten la sesión.
+    private val rankingViewModel: RankingViewModel by viewModels {
+        RankingViewModelFactory(application as LuckySevensApp)
     }
     // Enlace con el servicio de audio. "lazy": se crea al usarlo, cuando ya existe el contexto.
     private val audioConnection by lazy { AudioConnection(applicationContext) }
@@ -33,7 +39,11 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    MainNavigation(viewModel = gameViewModel, audioConnection = audioConnection)
+                    MainNavigation(
+                        viewModel = gameViewModel,
+                        rankingViewModel = rankingViewModel,
+                        audioConnection = audioConnection
+                    )
                 }
             }
         }

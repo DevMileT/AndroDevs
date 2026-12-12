@@ -39,8 +39,14 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.androdevs.luckysevens.ui.state.RankingViewModel
+
 @Composable
-fun MainNavigation(viewModel: GameViewModel, audioConnection: AudioConnection) {
+fun MainNavigation(
+    viewModel: GameViewModel,
+    rankingViewModel: RankingViewModel,
+    audioConnection: AudioConnection
+) {
     val navController = rememberNavController()
     // El saldo y el bonus vienen del GameViewModel (SQLite) y se pasan a las pantallas que los
     // muestran: Menú y Juego. Si el estado cambia, estas pantallas se repintan.
