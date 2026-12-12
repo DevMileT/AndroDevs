@@ -97,5 +97,8 @@
     <string name="privacy_notice_cancel">Cancel</string>
     <string name="menu_sign_in">Sign in</string>
     <string name="menu_sign_out">Sign out</string>
+    <string name="online_error_no_connection">No connection. Check your internet.</string>
+    <string name="online_error_other">Something went wrong. Please try again.</string>
+    <string name="online_welcome">Hello, %1$s</string>
 
 </resources>

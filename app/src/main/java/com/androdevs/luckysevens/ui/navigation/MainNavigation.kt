@@ -40,6 +40,17 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.androdevs.luckysevens.ui.state.RankingViewModel
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.androdevs.luckysevens.domain.RemoteError
+import com.androdevs.luckysevens.domain.SessionState
+import com.androdevs.luckysevens.ui.components.PrivacyNoticeDialog
+import com.androdevs.luckysevens.ui.util.GoogleSignInHelper
+import com.androdevs.luckysevens.ui.util.GoogleSignInResult
+import kotlinx.coroutines.launch
 
 @Composable
 fun MainNavigation(
@@ -75,7 +86,70 @@ fun MainNavigation(
     val goBackToMenu: () -> Unit = {
         navController.popBackStack(Routes.MENU, inclusive = false)
     }
+    // --- Inicio de sesión con Google ---
+    val coroutineScope = rememberCoroutineScope()
+    // rememberSaveable: el aviso sigue en pantalla si Android recrea la Activity.
+    var showPrivacyNotice by rememberSaveable { mutableStateOf(false) }
+    // Evita abrir la ventana de Google dos veces si se pulsa de nuevo mientras está abierta.
+    var isGoogleWindowOpen by remember { mutableStateOf(false) }
 
+    val startGoogleSignIn: () -> Unit = {
+        if (!isGoogleWindowOpen) {
+            isGoogleWindowOpen = true
+            coroutineScope.launch {
+                try {
+                    when (val result = GoogleSignInHelper.requestToken(context)) {
+                        is GoogleSignInResult.Token ->
+                            rankingViewModel.onSignInTokenReceived(result.idToken)
+                        GoogleSignInResult.Cancelled -> Unit // cerrar la ventana no es un error
+                        is GoogleSignInResult.Failed ->
+                            rankingViewModel.onSignInFailed(result.error)
+                    }
+                } finally {
+                    isGoogleWindowOpen = false
+                }
+            }
+        }
+    }
+    val onSignInClick: () -> Unit = {
+        if (appPreferences.onlinePrivacySeen) startGoogleSignIn() else showPrivacyNotice = true
+    }
+    if (showPrivacyNotice) {
+        PrivacyNoticeDialog(
+            onContinue = {
+                appPreferences.onlinePrivacySeen = true
+                showPrivacyNotice = false
+                startGoogleSignIn()
+            },
+            onCancel = { showPrivacyNotice = false }
+        )
+    }
+
+    // Aviso breve si falla el inicio de sesión (mismo patrón que los errores del juego).
+    val onlineErrorText = rankingState.error?.let { stringResource(onlineErrorTextRes(it)) }
+    LaunchedEffect(rankingState.error) {
+        if (onlineErrorText != null) {
+            Toast.makeText(context, onlineErrorText, Toast.LENGTH_LONG).show()
+            rankingViewModel.onErrorShown()
+        }
+    }
+
+    // Saludo solo cuando se acaba de iniciar sesión (de "sin sesión" a "con sesión"),
+    // no cada vez que se abre la app con la sesión ya guardada.
+    // El texto se resuelve en la composición, con stringResource, igual que errorText.
+    var previousSession by remember { mutableStateOf<SessionState?>(null) }
+    val welcomeText = (rankingState.session as? SessionState.SignedIn)
+        ?.let { stringResource(R.string.online_welcome, it.name) }
+    LaunchedEffect(rankingState.session) {
+        val session = rankingState.session
+        if (previousSession == SessionState.SignedOut &&
+            session is SessionState.SignedIn &&
+            welcomeText != null
+        ) {
+            Toast.makeText(context, welcomeText, Toast.LENGTH_SHORT).show()
+        }
+        previousSession = session
+    }
     NavHost(navController = navController, startDestination = Routes.WELCOME) {
         composable(Routes.WELCOME) {
             WelcomeScreen(
@@ -96,7 +170,7 @@ fun MainNavigation(
                 onSettingsClick = { navController.navigate(Routes.SETTINGS) },
                 onClaimBonusClick = viewModel::onClaimBonusClicked,
                 session = rankingState.session,
-                onSignInClick = { /* se conecta en el 4G-3 */ },
+                onSignInClick = onSignInClick,
                 onSignOutClick = rankingViewModel::onSignOutClicked
             )
         }
@@ -181,6 +255,11 @@ private fun errorTextRes(error: GameError): Int = when (error) {
     GameError.LOAD_FAILED -> R.string.error_load_failed
     GameError.SPIN_FAILED -> R.string.error_spin_failed
     GameError.BONUS_FAILED -> R.string.error_bonus_failed
+}
+private fun onlineErrorTextRes(error: RemoteError): Int = when (error) {
+    RemoteError.NO_CONNECTION -> R.string.online_error_no_connection
+    // Los demás tipos tendrán su propio texto cuando existan el ranking y el bote (Fases 5 y 6).
+    else -> R.string.online_error_other
 }
 
 // Nombre del archivo que ha elegido el jugador, para enseñarlo en Ajustes.

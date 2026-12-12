@@ -96,5 +96,8 @@
     <string name="privacy_notice_cancel">Annuler</string>
     <string name="menu_sign_in">Se connecter</string>
     <string name="menu_sign_out">Se déconnecter</string>
+    <string name="online_error_no_connection">Pas de connexion. Vérifie ta connexion internet.</string>
+    <string name="online_error_other">Une erreur s\'est produite. Réessaie.</string>
+    <string name="online_welcome">Bonjour, %1$s</string>
 
 </resources>
