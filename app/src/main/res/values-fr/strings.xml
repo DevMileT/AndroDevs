@@ -99,5 +99,15 @@
     <string name="online_error_no_connection">Pas de connexion. Vérifie ta connexion internet.</string>
     <string name="online_error_other">Une erreur s\'est produite. Réessaie.</string>
     <string name="online_welcome">Bonjour, %1$s</string>
+    <string name="menu_ranking">Classement</string>
+    <string name="ranking_loading">Chargement…</string>
+    <string name="ranking_sign_in_prompt">Connecte-toi pour voir le classement.</string>
+    <string name="ranking_sign_in_button">Se connecter avec Google</string>
+    <string name="ranking_top_title">Les 10 meilleurs records</string>
+    <string name="ranking_empty">Aucun record n\'a encore été publié.</string>
+    <string name="ranking_retry">Réessayer</string>
+    <string name="ranking_you">Toi</string>
+    <string name="online_error_no_session">Connecte-toi pour voir le classement.</string>
+    <string name="online_error_rejected">Le serveur n\'a pas accepté l\'opération.</string>
 
 </resources>

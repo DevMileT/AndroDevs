@@ -52,3 +52,7 @@ val OutcomeDrawFill = Color(0xFF0E4CAC)
 // y rojo claro si es negativo.
 val StatPositive = Color(0xFF00BB77)
 val StatNegative = Color(0xFFFF6B6B)
+
+// Botón de Ranking del Menú (provisional).
+val MenuRankingFill = Color(0xFFB0185A)
+val MenuRankingBorder = Color(0xFFE0407F)

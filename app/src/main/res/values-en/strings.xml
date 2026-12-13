@@ -100,5 +100,15 @@
     <string name="online_error_no_connection">No connection. Check your internet.</string>
     <string name="online_error_other">Something went wrong. Please try again.</string>
     <string name="online_welcome">Hello, %1$s</string>
+    <string name="menu_ranking">Leaderboard</string>
+    <string name="ranking_loading">Loading…</string>
+    <string name="ranking_sign_in_prompt">Sign in to see the leaderboard.</string>
+    <string name="ranking_sign_in_button">Sign in with Google</string>
+    <string name="ranking_top_title">The 10 best records</string>
+    <string name="ranking_empty">No records have been published yet.</string>
+    <string name="ranking_retry">Retry</string>
+    <string name="ranking_you">You</string>
+    <string name="online_error_no_session">Sign in to see the leaderboard.</string>
+    <string name="online_error_rejected">The server did not accept the operation.</string>
 
 </resources>

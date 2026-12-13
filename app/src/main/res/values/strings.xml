@@ -101,5 +101,15 @@
     <string name="online_error_no_connection">No hay conexión. Comprueba internet.</string>
     <string name="online_error_other">Algo ha ido mal. Inténtalo de nuevo.</string>
     <string name="online_welcome">Hola, %1$s</string>
+    <string name="menu_ranking">Ranking</string>
+    <string name="ranking_loading">Cargando…</string>
+    <string name="ranking_sign_in_prompt">Inicia sesión para ver el ranking.</string>
+    <string name="ranking_sign_in_button">Iniciar sesión con Google</string>
+    <string name="ranking_top_title">Los 10 mejores récords</string>
+    <string name="ranking_empty">Aún no hay récords publicados.</string>
+    <string name="ranking_retry">Reintentar</string>
+    <string name="ranking_you">Tú</string>
+    <string name="online_error_no_session">Inicia sesión para ver el ranking.</string>
+    <string name="online_error_rejected">El servidor no ha aceptado la operación.</string>
 
 </resources>

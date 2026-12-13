@@ -9,9 +9,9 @@ package com.androdevs.luckysevens.ui.state
 
 import com.androdevs.luckysevens.domain.RemoteError
 import com.androdevs.luckysevens.domain.SessionState
-
+import com.androdevs.luckysevens.domain.PlayerEntry
 /**
- * Estado de lo online. Por ahora solo la sesión; el ranking y el bote se añadirán después.
+ * Estado de lo online: sesión y ranking (el bote se añadirá en la Fase 6).
  *
  * session es null mientras se espera la primera respuesta de Firebase Auth: la
  * pantalla debe mostrar "Cargando" y no decidir todavía si ofrece iniciar sesión.
@@ -20,6 +20,12 @@ data class RankingUiState(
     val session: SessionState? = null,
     /** Hay un inicio de sesión en curso (cambio del token por la sesión). Evita dobles pulsaciones. */
     val isSigningIn: Boolean = false,
-    /** Último fallo pendiente de mostrar, o null. */
-    val error: RemoteError? = null
+    /** Último fallo del inicio de sesión pendiente de mostrar (aviso breve), o null. */
+    val error: RemoteError? = null,
+    /** Top 10: null = todavía sin datos; lista vacía = no hay jugadores publicados. */
+    val topPlayers: List<PlayerEntry>? = null,
+    /** Hay una carga del ranking en curso. */
+    val isLoadingRanking: Boolean = false,
+    /** Fallo de la última carga del ranking (se muestra en su tarjeta con «Reintentar»), o null. */
+    val rankingError: RemoteError? = null
 )

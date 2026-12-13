@@ -51,6 +51,7 @@ import com.androdevs.luckysevens.ui.components.PrivacyNoticeDialog
 import com.androdevs.luckysevens.ui.util.GoogleSignInHelper
 import com.androdevs.luckysevens.ui.util.GoogleSignInResult
 import kotlinx.coroutines.launch
+import com.androdevs.luckysevens.ui.screens.RankingScreen
 
 @Composable
 fun MainNavigation(
@@ -168,6 +169,7 @@ fun MainNavigation(
                 onHistoryClick = { navController.navigate(Routes.HISTORY) },
                 onStatsClick = { navController.navigate(Routes.STATS) },
                 onSettingsClick = { navController.navigate(Routes.SETTINGS) },
+                onRankingClick = { navController.navigate(Routes.RANKING) },
                 onClaimBonusClick = viewModel::onClaimBonusClicked,
                 session = rankingState.session,
                 onSignInClick = onSignInClick,
@@ -248,6 +250,15 @@ fun MainNavigation(
             // Vuelve solo un paso (a Ajustes), a diferencia de goBackToMenu, que saltaría al Menú.
             HelpScreen(onBackClick = { navController.popBackStack() })
         }
+        composable(Routes.RANKING) {
+            RankingScreen(
+                uiState = rankingState,
+                onBackClick = goBackToMenu,
+                onScreenOpened = rankingViewModel::onScreenOpened,
+                onRetryClick = rankingViewModel::onRetryRanking,
+                onSignInClick = onSignInClick
+            )
+        }
     }
 }
 
@@ -256,10 +267,12 @@ private fun errorTextRes(error: GameError): Int = when (error) {
     GameError.SPIN_FAILED -> R.string.error_spin_failed
     GameError.BONUS_FAILED -> R.string.error_bonus_failed
 }
-private fun onlineErrorTextRes(error: RemoteError): Int = when (error) {
+// Texto de cada tipo de fallo online (el aviso breve del inicio de sesión y la tarjeta del ranking).
+internal fun onlineErrorTextRes(error: RemoteError): Int = when (error) {
     RemoteError.NO_CONNECTION -> R.string.online_error_no_connection
-    // Los demás tipos tendrán su propio texto cuando existan el ranking y el bote (Fases 5 y 6).
-    else -> R.string.online_error_other
+    RemoteError.NO_SESSION -> R.string.online_error_no_session
+    RemoteError.REJECTED -> R.string.online_error_rejected
+    RemoteError.OTHER -> R.string.online_error_other
 }
 
 // Nombre del archivo que ha elegido el jugador, para enseñarlo en Ajustes.

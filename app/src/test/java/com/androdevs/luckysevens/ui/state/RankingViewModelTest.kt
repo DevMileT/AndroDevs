@@ -19,14 +19,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.androdevs.luckysevens.domain.PlayerEntry
+import com.androdevs.luckysevens.domain.GameRepository
+import com.androdevs.luckysevens.domain.PlayerState
+import com.androdevs.luckysevens.domain.SpinResult
 
 
 class RankingViewModelTest {
 
     private val repository = FakeOnlineRepository()
+    private val localGame = LocalRecordGameRepository()
 
-
-    private fun createViewModel() = RankingViewModel(repository, Schedulers.trampoline())
+    private fun createViewModel() = RankingViewModel(repository, localGame, Schedulers.trampoline())
 
     @Test
     fun init_withoutSession_showsSignedOut() {
@@ -121,6 +124,116 @@ class RankingViewModelTest {
         viewModel.onErrorShown()
         assertNull(viewModel.uiState.error)
     }
+
+    @Test
+    fun onScreenOpened_withoutSession_requestsNothing() {
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+
+        assertTrue(repository.rankingRecords.isEmpty())
+        assertNull(viewModel.uiState.topPlayers)
+        assertFalse(viewModel.uiState.isLoadingRanking)
+    }
+
+    @Test
+    fun onScreenOpened_withSession_sendsTheLocalRecordAndShowsTheList() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        localGame.record = 1450
+        repository.ranking = listOf(
+            PlayerEntry("uid-9", "Emanuel", 1450),
+            PlayerEntry("uid-2", "Ana", 1200)
+        )
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+
+        assertEquals(listOf(1450), repository.rankingRecords)
+        assertEquals(repository.ranking, viewModel.uiState.topPlayers)
+        assertFalse(viewModel.uiState.isLoadingRanking)
+        assertNull(viewModel.uiState.rankingError)
+    }
+
+    @Test
+    fun onScreenOpened_emptyRanking_isAnEmptyListNotNull() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+
+        assertEquals(emptyList<PlayerEntry>(), viewModel.uiState.topPlayers)
+    }
+
+    @Test
+    fun onScreenOpened_whenItFails_keepsTheErrorType_andRetryRecovers() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        repository.rankingError = RemoteException(RemoteError.NO_CONNECTION)
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+        assertEquals(RemoteError.NO_CONNECTION, viewModel.uiState.rankingError)
+        assertNull(viewModel.uiState.topPlayers)
+        assertFalse(viewModel.uiState.isLoadingRanking)
+
+        repository.rankingError = null
+        viewModel.onRetryRanking()
+
+        assertNull(viewModel.uiState.rankingError)
+        assertEquals(emptyList<PlayerEntry>(), viewModel.uiState.topPlayers)
+        assertEquals(2, repository.rankingRecords.size)
+    }
+
+    @Test
+    fun onScreenOpened_unexpectedFailure_becomesOther() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        repository.rankingError = IllegalStateException("raro")
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+
+        assertEquals(RemoteError.OTHER, viewModel.uiState.rankingError)
+    }
+
+    @Test
+    fun onScreenOpened_whileLoading_otherRequestsAreIgnored() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        repository.rankingNeverEnds = true
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+        assertTrue(viewModel.uiState.isLoadingRanking)
+        viewModel.onRetryRanking()
+        viewModel.onScreenOpened()
+
+        assertEquals(1, repository.rankingRecords.size)
+    }
+
+    @Test
+    fun signOut_clearsTheRankingData() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        repository.ranking = listOf(PlayerEntry("uid-9", "Emanuel", 1000))
+        val viewModel = createViewModel()
+        viewModel.onScreenOpened()
+
+        viewModel.onSignOutClicked()
+
+        assertNull(viewModel.uiState.topPlayers)
+        assertNull(viewModel.uiState.rankingError)
+        assertFalse(viewModel.uiState.isLoadingRanking)
+    }
+
+    @Test
+    fun signOut_whileLoading_cancelsTheLoad() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        repository.rankingNeverEnds = true
+        val viewModel = createViewModel()
+        viewModel.onScreenOpened()
+
+        viewModel.onSignOutClicked()
+
+        assertFalse(viewModel.uiState.isLoadingRanking)
+        assertEquals(SessionState.SignedOut, viewModel.uiState.session)
+    }
 }
 
 /** Repositorio falso: devuelve lo que la prueba le ordena, sin tocar Firebase. */
@@ -131,6 +244,10 @@ private class FakeOnlineRepository : OnlineRepository {
     var signInNeverEnds = false
     val signInTokens = mutableListOf<String>()
     var signOutCalls = 0
+    var ranking: List<PlayerEntry> = emptyList()
+    var rankingError: Throwable? = null
+    var rankingNeverEnds = false
+    val rankingRecords = mutableListOf<Int>()
 
     // fromCallable: se evalúa al suscribirse, no al crear el Single (importa tras iniciar sesión).
     override fun observeSessionOnce(): Single<SessionState> = Single.fromCallable {
@@ -148,11 +265,37 @@ private class FakeOnlineRepository : OnlineRepository {
         }
     }
 
-    override fun loadRanking(localRecord: Int): Single<List<PlayerEntry>> =
-        Single.just(emptyList())
+    override fun loadRanking(localRecord: Int): Single<List<PlayerEntry>> {
+        rankingRecords.add(localRecord)
+        val failure = rankingError
+        return when {
+            rankingNeverEnds -> Single.never()
+            failure != null -> Single.error(failure)
+            else -> Single.just(ranking)
+        }
+    }
 
     override fun signOut(): Completable = Completable.fromAction {
         signOutCalls++
         session = SessionState.SignedOut
     }
+}
+
+/** GameRepository falso: solo devuelve el récord que la prueba le ordena. */
+private class LocalRecordGameRepository(var record: Int = 1000) : GameRepository {
+    override fun getPlayerState(): Single<PlayerState> = Single.fromCallable {
+        PlayerState(balance = 1000, record = record, lastBonusDate = null)
+    }
+
+    override fun spin(bet: Int): Single<SpinResult> =
+        Single.error(UnsupportedOperationException())
+
+    override fun claimBonus(): Single<Boolean> =
+        Single.error(UnsupportedOperationException())
+
+    override fun saveWinLocation(
+        historyId: Long,
+        latitude: Double,
+        longitude: Double
+    ): Single<Boolean> = Single.error(UnsupportedOperationException())
 }

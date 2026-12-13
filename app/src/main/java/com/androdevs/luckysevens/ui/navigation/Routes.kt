@@ -7,7 +7,7 @@ package com.androdevs.luckysevens.ui.navigation
  *Year: 2026
  */
 
-// Nombres de las seis rutas, definidos en un único lugar.
+// Nombres de las rutas, definidos en un único lugar.
 object Routes {
     const val WELCOME = "welcome"
     const val MENU = "menu"
@@ -16,4 +16,5 @@ object Routes {
     const val STATS = "stats"
     const val SETTINGS = "settings"
     const val HELP = "help"
+    const val RANKING = "ranking"
 }

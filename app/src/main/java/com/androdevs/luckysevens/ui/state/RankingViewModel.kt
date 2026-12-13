@@ -22,13 +22,16 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Scheduler
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.CompositeDisposable
+import com.androdevs.luckysevens.domain.GameRepository
+import io.reactivex.rxjava3.disposables.Disposable
 
 /**
  * Estado y acciones de lo online. Un solo ViewModel para toda la app: el Menú y
- * Ranking comparten la misma sesión. Por ahora solo gestiona la sesión.
+ * Ranking comparten la misma sesión. Gestiona la sesión y la carga del ranking.
  */
 class RankingViewModel(
     private val onlineRepository: OnlineRepository,
+    private val gameRepository: GameRepository,
     private val mainScheduler: Scheduler = AndroidSchedulers.mainThread()
 ) : ViewModel() {
 
@@ -36,6 +39,9 @@ class RankingViewModel(
         private set
 
     private val disposables = CompositeDisposable()
+
+    // La carga del ranking en curso, para poder cancelarla al cerrar sesión.
+    private var rankingCall: Disposable? = null
 
     init {
         loadSession()
@@ -80,16 +86,60 @@ class RankingViewModel(
     }
 
     /** Cerrar sesión: sin confirmación y sin tocar los datos locales. */
+    /** Cerrar sesión: sin confirmación y sin tocar los datos locales. */
     fun onSignOutClicked() {
         disposables.add(
             onlineRepository.signOut()
                 .andThen(Single.defer { onlineRepository.observeSessionOnce() })
                 .observeOn(mainScheduler)
                 .subscribe(
-                    { session -> uiState = uiState.copy(session = session) },
+                    { session ->
+                        // Si había una carga en vuelo, se cancela: su respuesta ya no importa.
+                        rankingCall?.dispose()
+                        uiState = uiState.copy(
+                            session = session,
+                            topPlayers = null,
+                            rankingError = null,
+                            isLoadingRanking = false
+                        )
+                    },
                     { uiState = uiState.copy(error = RemoteError.OTHER) }
                 )
         )
+    }
+
+    /** La pantalla Ranking se ha abierto con sesión (o la sesión ha cambiado estando abierta). */
+    fun onScreenOpened() {
+        loadRanking()
+    }
+
+    /** El jugador pulsó «Reintentar» en la tarjeta del ranking. */
+    fun onRetryRanking() {
+        loadRanking()
+    }
+
+    /**
+     * Lee el récord local y pide el ranking (el repositorio publica el récord si procede y
+     * devuelve el top 10). Sin sesión no hace nada; con una carga en curso, tampoco.
+     * flatMap encadena las dos operaciones: la segunda empieza cuando termina la primera.
+     */
+    private fun loadRanking() {
+        if (uiState.session !is SessionState.SignedIn) return
+        if (uiState.isLoadingRanking) return
+        uiState = uiState.copy(isLoadingRanking = true, rankingError = null)
+        val call = gameRepository.getPlayerState()
+            .flatMap { state -> onlineRepository.loadRanking(state.record) }
+            .observeOn(mainScheduler)
+            .subscribe(
+                { players ->
+                    uiState = uiState.copy(topPlayers = players, isLoadingRanking = false)
+                },
+                { error ->
+                    uiState = uiState.copy(isLoadingRanking = false, rankingError = errorOf(error))
+                }
+            )
+        rankingCall = call
+        disposables.add(call)
     }
 
     /** La pantalla ya mostró el error. */
@@ -112,6 +162,6 @@ class RankingViewModelFactory(private val app: LuckySevensApp) : ViewModelProvid
         require(modelClass.isAssignableFrom(RankingViewModel::class.java)) {
             "ViewModel desconocido: $modelClass"
         }
-        return RankingViewModel(app.onlineRepository) as T
+        return RankingViewModel(app.onlineRepository, app.gameRepository) as T
     }
 }
