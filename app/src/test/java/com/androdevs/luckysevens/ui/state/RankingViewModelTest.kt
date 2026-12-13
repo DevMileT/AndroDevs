@@ -18,6 +18,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.androdevs.luckysevens.domain.PlayerEntry
+
 
 class RankingViewModelTest {
 
@@ -145,6 +147,9 @@ private class FakeOnlineRepository : OnlineRepository {
             else -> Completable.fromAction { session = SessionState.SignedIn("uid-1", "Milena") }
         }
     }
+
+    override fun loadRanking(localRecord: Int): Single<List<PlayerEntry>> =
+        Single.just(emptyList())
 
     override fun signOut(): Completable = Completable.fromAction {
         signOutCalls++

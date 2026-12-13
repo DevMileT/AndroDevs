@@ -22,6 +22,7 @@ import com.androdevs.luckysevens.data.AppPreferences
 import com.androdevs.luckysevens.notifications.WinNotifications
 import com.androdevs.luckysevens.data.remote.OnlineRepositoryImpl
 import com.androdevs.luckysevens.domain.OnlineRepository
+import com.androdevs.luckysevens.data.remote.createRankingApi
 
 /**
  * Punto único donde se crean el helper de SQLite y los repositorios: una
@@ -38,7 +39,7 @@ class LuckySevensApp : Application() {
     val historyRepository: HistoryRepository by lazy { HistoryRepositoryImpl(helper) }
     val bonusRules: BonusRules by lazy { BonusRules(dateProvider) }
     val appPreferences: AppPreferences by lazy { AppPreferences(this) }
-    val onlineRepository: OnlineRepository by lazy { OnlineRepositoryImpl() }
+    val onlineRepository: OnlineRepository by lazy { OnlineRepositoryImpl(createRankingApi()) }
 
     override fun onCreate() {
         super.onCreate()

@@ -31,4 +31,13 @@ interface OnlineRepository {
 
     /** Cierra la sesión. No toca los datos locales ni lo ya publicado. */
     fun signOut(): Completable
+
+
+    /**
+     * Lee la entrada propia, publica `localRecord` solo si es mayor que el ya publicado (o si
+     * aún no hay entrada) y devuelve los diez mejores, de mayor a menor. Fallos como
+     * RemoteException.
+     */
+    fun loadRanking(localRecord: Int): Single<List<PlayerEntry>>
+
 }
