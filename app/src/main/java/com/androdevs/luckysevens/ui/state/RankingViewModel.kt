@@ -24,6 +24,9 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import com.androdevs.luckysevens.domain.GameRepository
 import io.reactivex.rxjava3.disposables.Disposable
+import com.androdevs.luckysevens.domain.ClaimResult
+import com.androdevs.luckysevens.domain.PotConstants
+
 
 /**
  * Estado y acciones de lo online. Un solo ViewModel para toda la app: el Menú y
@@ -86,10 +89,9 @@ class RankingViewModel(
         uiState = uiState.copy(error = error)
     }
 
-    /** Cerrar sesión: sin confirmación y sin tocar los datos locales. */
-    /** Cerrar sesión: sin confirmación y sin tocar los datos locales. */
-    /** Cerrar sesión: sin confirmación y sin tocar los datos locales. */
+    /** Cerrar sesión: sin confirmación y sin tocar los datos locales. No hace nada si se está cobrando. */
     fun onSignOutClicked() {
+        if (uiState.isClaiming) return
         disposables.add(
             onlineRepository.signOut()
                 .andThen(Single.defer { onlineRepository.observeSessionOnce() })
@@ -128,6 +130,50 @@ class RankingViewModel(
     /** El jugador pulsó «Reintentar» en la tarjeta del ranking. */
     fun onRetryRanking() {
         loadRanking()
+    }
+    /**
+     * Cobrar el bote. Primero el servidor confirma el cobro y solo después se abonan las
+     * monedas en SQLite. isClaiming se activa antes de lanzar nada: una segunda pulsación
+     * rápida no hace nada (CA-65).
+     */
+    fun onClaimPotClicked() {
+        val state = uiState
+        if (state.session !is SessionState.SignedIn) return
+        if (state.isClaiming) return
+        val pot = state.pot ?: return
+        if (pot.amount < PotConstants.MIN_CLAIM) return
+        uiState = state.copy(isClaiming = true, claimResult = null)
+        disposables.add(
+            onlineRepository.claimPot()
+                .flatMap { result ->
+                    when (result) {
+                        // Confirmado por el servidor: ahora se abonan las monedas (un solo UPDATE).
+                        is ClaimResult.Claimed ->
+                            gameRepository.creditPotCoins(result.amount)
+                                .map<ClaimResult> { updated ->
+                                    check(updated) { "No se pudo abonar el bote" }
+                                    result
+                                }
+                        ClaimResult.AlreadyClaimed -> Single.just<ClaimResult>(result)
+                    }
+                }
+                .observeOn(mainScheduler)
+                .subscribe(
+                    { result ->
+                        uiState = uiState.copy(isClaiming = false, claimResult = result)
+                        // El bote ha cambiado y el récord puede haber subido: se vuelven a leer.
+                        loadPot()
+                        loadRanking()
+                    },
+                    // Si algo falla no se acredita nada y el botón vuelve a quedar activo (CA-68).
+                    { error -> uiState = uiState.copy(isClaiming = false, error = errorOf(error)) }
+                )
+        )
+    }
+
+    /** La pantalla ya mostró el resultado del cobro. */
+    fun onClaimResultShown() {
+        uiState = uiState.copy(claimResult = null)
     }
 
     /**

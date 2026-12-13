@@ -114,5 +114,9 @@
     <string name="pot_missing">Il manque %1$s pièces pour l\'encaisser.</string>
     <string name="pot_last_claim">Dernier encaissement : %1$s, %2$s pièces</string>
     <string name="pot_no_claim">Personne n\'a encore encaissé la cagnotte.</string>
+    <string name="pot_claim_button">Encaisser</string>
+    <string name="pot_claiming">Encaissement…</string>
+    <string name="pot_claimed">Tu as encaissé %1$s pièces</string>
+    <string name="pot_already_claimed">Un autre joueur a encaissé avant toi</string>
 
 </resources>

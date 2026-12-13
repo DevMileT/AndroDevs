@@ -115,5 +115,9 @@
     <string name="pot_missing">%1$s more coins to collect it.</string>
     <string name="pot_last_claim">Last collected: %1$s, %2$s coins</string>
     <string name="pot_no_claim">Nobody has collected the pot yet.</string>
+    <string name="pot_claim_button">Collect</string>
+    <string name="pot_claiming">Collecting…</string>
+    <string name="pot_claimed">You collected %1$s coins</string>
+    <string name="pot_already_claimed">Another player collected it first</string>
 
 </resources>

@@ -26,6 +26,7 @@ fun TitleTopBar(
     title: String,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    backEnabled: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Row(
@@ -34,7 +35,7 @@ fun TitleTopBar(
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBackClick) {
+        IconButton(onClick = onBackClick, enabled = backEnabled) {
             Icon(
                 painter = painterResource(R.drawable.ic_arrow_back),
                 contentDescription = stringResource(R.string.topbar_back_description),

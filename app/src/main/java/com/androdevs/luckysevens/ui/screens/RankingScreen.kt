@@ -48,23 +48,30 @@ import com.androdevs.luckysevens.ui.theme.HistoryCardFill
 import com.androdevs.luckysevens.ui.theme.TextLight
 import com.androdevs.luckysevens.ui.util.formatNumber
 import com.androdevs.luckysevens.domain.PotConstants
-
+import androidx.activity.compose.BackHandler
 @Composable
 fun RankingScreen(
     uiState: RankingUiState,
     onBackClick: () -> Unit,
     onScreenOpened: () -> Unit,
     onRetryClick: () -> Unit,
+    onClaimClick: () -> Unit,
     onRetryPotClick: () -> Unit,
-    onSignInClick: () -> Unit
+    onSignInClick: () -> Unit,
 ) {
     val session = uiState.session
+    // Mientras se cobra, el Atrás del sistema no hace nada (como durante un giro).
+    BackHandler(enabled = uiState.isClaiming) { }
     // Carga al entrar y cada vez que cambia la sesión (por ejemplo, tras iniciar sesión aquí mismo).
     LaunchedEffect(session) {
         if (session is SessionState.SignedIn) onScreenOpened()
     }
     Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-        TitleTopBar(title = stringResource(R.string.menu_ranking), onBackClick = onBackClick)
+        TitleTopBar(
+            title = stringResource(R.string.menu_ranking),
+            onBackClick = onBackClick,
+            backEnabled = !uiState.isClaiming
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -95,7 +102,7 @@ fun RankingScreen(
                         fontWeight = FontWeight.Bold,
                         color = TextLight
                     )
-                    PotCard(uiState = uiState, onRetryClick = onRetryPotClick)
+                    PotCard(uiState = uiState, onClaimClick = onClaimClick, onRetryClick = onRetryPotClick)
                     TopPlayersCard(uiState = uiState, myUid = session.uid, onRetryClick = onRetryClick)
                 }
             }
@@ -147,7 +154,7 @@ private fun TopPlayersCard(uiState: RankingUiState, myUid: String, onRetryClick:
 }
 // Tarjeta del bote: importe, cuánto falta para cobrarlo y último cobro. El botón de cobrar llega en el 6B.
 @Composable
-private fun PotCard(uiState: RankingUiState, onRetryClick: () -> Unit) {
+private fun PotCard(uiState: RankingUiState, onClaimClick: () -> Unit, onRetryClick: () -> Unit) {
     val pot = uiState.pot
     val potError = uiState.potError
     InfoCard {
@@ -176,7 +183,15 @@ private fun PotCard(uiState: RankingUiState, onRetryClick: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                     color = TextLight
                 )
-                if (pot.amount < PotConstants.MIN_CLAIM) {
+                if (pot.amount >= PotConstants.MIN_CLAIM) {
+                    AmberButton(
+                        text = stringResource(
+                            if (uiState.isClaiming) R.string.pot_claiming else R.string.pot_claim_button
+                        ),
+                        enabled = !uiState.isClaiming,
+                        onClick = onClaimClick
+                    )
+                } else {
                     Text(
                         text = stringResource(
                             R.string.pot_missing,

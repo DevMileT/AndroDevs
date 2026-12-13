@@ -11,6 +11,7 @@ import com.androdevs.luckysevens.domain.RemoteError
 import com.androdevs.luckysevens.domain.SessionState
 import com.androdevs.luckysevens.domain.PlayerEntry
 import com.androdevs.luckysevens.domain.Pot
+import com.androdevs.luckysevens.domain.ClaimResult
 /**
  * Estado de lo online: sesión y ranking (el bote se añadirá en la Fase 6).
  *
@@ -33,5 +34,9 @@ data class RankingUiState(
     val pot: Pot? = null,
     val isLoadingPot: Boolean = false,
     /** Fallo de la última lectura del bote (se muestra en su tarjeta con «Reintentar»), o null. */
-    val potError: RemoteError? = null
+    val potError: RemoteError? = null,
+    /** Hay un cobro del bote en curso: bloquea el botón, la flecha ← y el Atrás. */
+    val isClaiming: Boolean = false,
+    /** Resultado del último cobro pendiente de mostrar (aviso breve), o null. */
+    val claimResult: ClaimResult? = null
 )

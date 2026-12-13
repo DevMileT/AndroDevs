@@ -52,7 +52,8 @@ import com.androdevs.luckysevens.ui.util.GoogleSignInHelper
 import com.androdevs.luckysevens.ui.util.GoogleSignInResult
 import kotlinx.coroutines.launch
 import com.androdevs.luckysevens.ui.screens.RankingScreen
-
+import com.androdevs.luckysevens.domain.ClaimResult
+import com.androdevs.luckysevens.ui.util.formatNumber
 @Composable
 fun MainNavigation(
     viewModel: GameViewModel,
@@ -74,6 +75,7 @@ fun MainNavigation(
             viewModel.onErrorShown()
         }
     }
+
     // Factory de los ViewModels de Historial y Estadísticas. Cada uno se crea al entrar en su
     // pantalla y se descarta al salir, así cada visita vuelve a consultar SQLite.
     val screenViewModelFactory = remember {
@@ -132,6 +134,21 @@ fun MainNavigation(
         if (onlineErrorText != null) {
             Toast.makeText(context, onlineErrorText, Toast.LENGTH_LONG).show()
             rankingViewModel.onErrorShown()
+        }
+    }
+    // Resultado del cobro del bote: aviso breve y, si se cobró, el saldo visible se vuelve a leer.
+    val claimResult = rankingState.claimResult
+    val claimText = when (claimResult) {
+        is ClaimResult.Claimed ->
+            stringResource(R.string.pot_claimed, formatNumber(claimResult.amount))
+        ClaimResult.AlreadyClaimed -> stringResource(R.string.pot_already_claimed)
+        null -> null
+    }
+    LaunchedEffect(claimResult) {
+        if (claimText != null) {
+            Toast.makeText(context, claimText, Toast.LENGTH_LONG).show()
+            if (claimResult is ClaimResult.Claimed) viewModel.refreshState()
+            rankingViewModel.onClaimResultShown()
         }
     }
 
@@ -256,6 +273,7 @@ fun MainNavigation(
                 onBackClick = goBackToMenu,
                 onScreenOpened = rankingViewModel::onScreenOpened,
                 onRetryClick = rankingViewModel::onRetryRanking,
+                onClaimClick = rankingViewModel::onClaimPotClicked,
                 onRetryPotClick = rankingViewModel::onRetryPot,
                 onSignInClick = onSignInClick
             )

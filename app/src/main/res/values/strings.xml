@@ -116,5 +116,9 @@
     <string name="pot_missing">Faltan %1$s monedas para poder cobrarlo.</string>
     <string name="pot_last_claim">Último cobro: %1$s, %2$s monedas</string>
     <string name="pot_no_claim">Nadie ha cobrado el bote todavía.</string>
+    <string name="pot_claim_button">Cobrar</string>
+    <string name="pot_claiming">Cobrando…</string>
+    <string name="pot_claimed">Has cobrado %1$s monedas</string>
+    <string name="pot_already_claimed">Otro jugador ha cobrado antes</string>
 
 </resources>
