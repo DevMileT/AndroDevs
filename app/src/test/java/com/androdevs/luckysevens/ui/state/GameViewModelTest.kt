@@ -59,6 +59,7 @@ class GameViewModelTest {
             latitude: Double,
             longitude: Double
         ): Single<Boolean> = Single.just(true)
+        override fun creditPotCoins(amount: Int): Single<Boolean> = Single.just(true)
     }                                  // <-- cierra FakeGameRepository
 
     private companion object {         // <-- tiene que seguir FUERA de la clase de arriba
@@ -304,4 +305,5 @@ class GameViewModelTest {
 
         assertEquals(0, potContributor.losses)
     }
+
 }

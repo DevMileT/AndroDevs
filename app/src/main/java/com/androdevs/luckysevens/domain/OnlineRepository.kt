@@ -47,5 +47,10 @@ interface OnlineRepository {
      * Mejor esfuerzo: quien llame no debe esperar ni mostrar los fallos.
      */
     fun addToPot(): Completable
-
+    /**
+     * Cobra el bote: lectura previa y transacción en el servidor. Devuelve Claimed con las
+     * monedas confirmadas por el servidor, o AlreadyClaimed si otro cobró antes. Fallos como
+     * RemoteException; en ese caso no se ha cobrado nada.
+     */
+    fun claimPot(): Single<ClaimResult>
 }

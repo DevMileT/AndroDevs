@@ -24,6 +24,7 @@ import com.androdevs.luckysevens.domain.PlayerState
 import com.androdevs.luckysevens.domain.SpinResult
 import com.androdevs.luckysevens.domain.LastClaim
 import com.androdevs.luckysevens.domain.Pot
+import com.androdevs.luckysevens.domain.ClaimResult
 
 
 class RankingViewModelTest {
@@ -365,6 +366,7 @@ private class FakeOnlineRepository : OnlineRepository {
         signOutCalls++
         session = SessionState.SignedOut
     }
+    override fun claimPot(): Single<ClaimResult> = Single.just(ClaimResult.AlreadyClaimed)
 }
 
 /** GameRepository falso: solo devuelve el récord que la prueba le ordena. */
@@ -384,4 +386,5 @@ private class LocalRecordGameRepository(var record: Int = 1000) : GameRepository
         latitude: Double,
         longitude: Double
     ): Single<Boolean> = Single.error(UnsupportedOperationException())
+    override fun creditPotCoins(amount: Int): Single<Boolean> = Single.just(true)
 }

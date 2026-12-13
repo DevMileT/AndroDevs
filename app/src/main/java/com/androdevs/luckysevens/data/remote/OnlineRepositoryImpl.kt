@@ -30,6 +30,10 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ServerValue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import com.androdevs.luckysevens.domain.ClaimResult
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.Transaction
 
 /** Nombre que se publica si la cuenta de Google no tiene nombre. */
 const val DEFAULT_PLAYER_NAME = "Jugador"
@@ -188,6 +192,62 @@ class OnlineRepositoryImpl(
                 .addOnSuccessListener { emitter.onComplete() }
                 .addOnFailureListener { error -> emitter.tryOnError(toRemoteException(error)) }
         }
+    override fun claimPot(): Single<ClaimResult> =
+        // Lectura previa con tiempo límite: sin conexión falla rápido (CA-68).
+        getPot().flatMap { pot ->
+            val user = auth.currentUser
+            when {
+                user == null ->
+                    Single.error<ClaimResult>(RemoteException(RemoteError.NO_SESSION))
+                // Ya no llega al mínimo: otro cobró antes. No hace falta lanzar la transacción.
+                pot.amount < PotConstants.MIN_CLAIM ->
+                    Single.just<ClaimResult>(ClaimResult.AlreadyClaimed)
+                else -> runClaimTransaction(user.uid, firstNameOf(user.displayName))
+            }
+        }
+
+    /**
+     * La transacción NO lleva tiempo límite: si el cliente la abandonara y el servidor la
+     * aceptara después, el bote se reiniciaría sin que el jugador recibiera las monedas.
+     * El handler puede ejecutarse varias veces: solo calcula y escribe.
+     */
+    private fun runClaimTransaction(uid: String, name: String): Single<ClaimResult> =
+        Single.create<ClaimResult> { emitter ->
+            potRef.runTransaction(object : Transaction.Handler {
+                override fun doTransaction(currentData: MutableData): Transaction.Result {
+                    val amount = currentData.child("amount").getValue(Int::class.javaObjectType)
+                    // Primera ejecución sin datos en caché: se devuelve tal cual y Firebase
+                    // la repite con el valor real del servidor.
+                        ?: return Transaction.success(currentData)
+                    val written = potAfterClaim(amount, uid, name)
+                        ?: return Transaction.abort() // ya no llega al mínimo
+                    currentData.value = written
+                    return Transaction.success(currentData)
+                }
+
+                override fun onComplete(
+                    error: DatabaseError?,
+                    committed: Boolean,
+                    currentData: DataSnapshot?
+                ) {
+                    when {
+                        error != null -> emitter.tryOnError(toRemoteException(error.toException()))
+                        !committed -> emitter.onSuccess(ClaimResult.AlreadyClaimed)
+                        else -> {
+                            // Solo se da por cobrado si el servidor confirma un lastClaim MÍO.
+                            val claim = currentData?.child("lastClaim")
+                            val claimedUid = claim?.child("uid")?.getValue(String::class.java)
+                            val claimed = claim?.child("amount")?.getValue(Int::class.javaObjectType)
+                            if (claimedUid == uid && claimed != null) {
+                                emitter.onSuccess(ClaimResult.Claimed(claimed))
+                            } else {
+                                emitter.tryOnError(RemoteException(RemoteError.OTHER))
+                            }
+                        }
+                    }
+                }
+            })
+        }
     private fun toSessionState(user: FirebaseUser?): SessionState =
         if (user == null) {
             SessionState.SignedOut
@@ -246,4 +306,19 @@ internal fun potFrom(snapshot: DataSnapshot): Pot? {
         null
     }
     return Pot(amount, lastClaim)
+}
+/**
+ * Lo que escribe un cobro en `pot`, o null si el importe no llega al mínimo. Cumple las
+ * reglas de Firebase: amount = BASE y lastClaim con uid, nombre e importe cobrado.
+ */
+internal fun potAfterClaim(currentAmount: Int, uid: String, name: String): Map<String, Any>? {
+    if (currentAmount < PotConstants.MIN_CLAIM) return null
+    return mapOf(
+        "amount" to PotConstants.BASE,
+        "lastClaim" to mapOf(
+            "uid" to uid,
+            "name" to name.take(MAX_NAME_LENGTH),
+            "amount" to currentAmount
+        )
+    )
 }

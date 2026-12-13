@@ -41,4 +41,9 @@ interface GameRepository {
      * Devuelve true si se actualizó la fila y false si no existe ese historyId.
      */
     fun saveWinLocation(historyId: Long, latitude: Double, longitude: Double): Single<Boolean>
+    /**
+     * Suma al saldo las monedas cobradas del bote con un único UPDATE atómico y sube el
+     * récord si el nuevo saldo lo supera. Devuelve true si se actualizó la fila del jugador.
+     */
+    fun creditPotCoins(amount: Int): Single<Boolean>
 }

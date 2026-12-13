@@ -131,7 +131,23 @@ class GameRepositoryImpl(
             statement.executeUpdateDelete() == 1
         }
     }
-
+    /**
+     * Abona las monedas del bote con un único UPDATE, como el bonus: saldo y récord cambian
+     * a la vez o no cambian. Una cantidad no positiva es un error de programación.
+     */
+    private fun creditPotCoinsNow(amount: Int): Boolean {
+        require(amount > 0) { "El abono del bote debe ser positivo" }
+        val sql = "UPDATE ${GameDatabaseHelper.TABLE_PLAYER} SET " +
+                "${GameDatabaseHelper.COL_BALANCE} = ${GameDatabaseHelper.COL_BALANCE} + ?, " +
+                "${GameDatabaseHelper.COL_RECORD} = " +
+                "MAX(${GameDatabaseHelper.COL_RECORD}, ${GameDatabaseHelper.COL_BALANCE} + ?) " +
+                "WHERE ${GameDatabaseHelper.COL_ID} = 1"
+        return helper.writableDatabase.compileStatement(sql).use { statement ->
+            statement.bindLong(1, amount.toLong())
+            statement.bindLong(2, amount.toLong())
+            statement.executeUpdateDelete() == 1
+        }
+    }
     /**
      * Añade la ubicación a UNA fila del historial. El id va como argumento (?) y no pegado
      * al texto de la sentencia. Devuelve true si se modificó exactamente una fila.
@@ -149,4 +165,7 @@ class GameRepositoryImpl(
         )
         return updatedRows == 1
     }
+    override fun creditPotCoins(amount: Int): Single<Boolean> =
+        Single.fromCallable { creditPotCoinsNow(amount) }
+            .subscribeOn(Schedulers.io())
 }

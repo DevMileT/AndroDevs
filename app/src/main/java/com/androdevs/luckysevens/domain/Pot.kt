@@ -27,3 +27,11 @@ object PotConstants {
     /** Importe al que vuelve tras un cobro. */
     const val BASE = 100
 }
+/** Resultado de intentar cobrar el bote. */
+sealed interface ClaimResult {
+    /** El servidor aceptó el cobro: estas son las monedas que corresponden al jugador. */
+    data class Claimed(val amount: Int) : ClaimResult
+
+    /** Otro jugador cobró antes (el bote ya no llega al mínimo). No es un error. */
+    data object AlreadyClaimed : ClaimResult
+}
