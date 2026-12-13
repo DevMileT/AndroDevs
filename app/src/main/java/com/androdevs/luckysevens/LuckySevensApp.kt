@@ -23,6 +23,8 @@ import com.androdevs.luckysevens.notifications.WinNotifications
 import com.androdevs.luckysevens.data.remote.OnlineRepositoryImpl
 import com.androdevs.luckysevens.domain.OnlineRepository
 import com.androdevs.luckysevens.data.remote.createRankingApi
+import com.androdevs.luckysevens.data.remote.OnlinePotContributor
+import com.androdevs.luckysevens.domain.PotContributor
 
 /**
  * Punto único donde se crean el helper de SQLite y los repositorios: una
@@ -40,7 +42,7 @@ class LuckySevensApp : Application() {
     val bonusRules: BonusRules by lazy { BonusRules(dateProvider) }
     val appPreferences: AppPreferences by lazy { AppPreferences(this) }
     val onlineRepository: OnlineRepository by lazy { OnlineRepositoryImpl(createRankingApi()) }
-
+    val potContributor: PotContributor by lazy { OnlinePotContributor(onlineRepository) }
     override fun onCreate() {
         super.onCreate()
         // Android exige el canal antes de publicar notificaciones: se crea al arrancar.

@@ -111,5 +111,10 @@
     <string name="ranking_you">Tú</string>
     <string name="online_error_no_session">Inicia sesión para ver el ranking.</string>
     <string name="online_error_rejected">El servidor no ha aceptado la operación.</string>
+    <string name="pot_title">Bote común</string>
+    <string name="pot_amount">%1$s monedas</string>
+    <string name="pot_missing">Faltan %1$s monedas para poder cobrarlo.</string>
+    <string name="pot_last_claim">Último cobro: %1$s, %2$s monedas</string>
+    <string name="pot_no_claim">Nadie ha cobrado el bote todavía.</string>
 
 </resources>

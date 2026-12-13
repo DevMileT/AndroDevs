@@ -22,6 +22,8 @@ import com.androdevs.luckysevens.domain.PlayerEntry
 import com.androdevs.luckysevens.domain.GameRepository
 import com.androdevs.luckysevens.domain.PlayerState
 import com.androdevs.luckysevens.domain.SpinResult
+import com.androdevs.luckysevens.domain.LastClaim
+import com.androdevs.luckysevens.domain.Pot
 
 
 class RankingViewModelTest {
@@ -234,6 +236,75 @@ class RankingViewModelTest {
         assertFalse(viewModel.uiState.isLoadingRanking)
         assertEquals(SessionState.SignedOut, viewModel.uiState.session)
     }
+
+    @Test
+    fun onScreenOpened_withSession_alsoLoadsThePot() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        repository.pot = Pot(140, LastClaim("uid-2", "Ana", 300))
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+
+        assertEquals(repository.pot, viewModel.uiState.pot)
+        assertFalse(viewModel.uiState.isLoadingPot)
+        assertNull(viewModel.uiState.potError)
+    }
+
+    @Test
+    fun onScreenOpened_withoutSession_doesNotAskForThePot() {
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+
+        assertEquals(0, repository.potCalls)
+        assertNull(viewModel.uiState.pot)
+    }
+
+    @Test
+    fun potFailure_isIndependentOfTheRanking_andRetryRecovers() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        repository.potError = RemoteException(RemoteError.NO_CONNECTION)
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+        assertEquals(RemoteError.NO_CONNECTION, viewModel.uiState.potError)
+        assertNull(viewModel.uiState.pot)
+        assertNull(viewModel.uiState.rankingError)
+        assertEquals(emptyList<PlayerEntry>(), viewModel.uiState.topPlayers)
+
+        repository.potError = null
+        viewModel.onRetryPot()
+
+        assertNull(viewModel.uiState.potError)
+        assertEquals(Pot(100, null), viewModel.uiState.pot)
+    }
+
+    @Test
+    fun pot_whileLoading_otherRequestsAreIgnored() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        repository.potNeverEnds = true
+        val viewModel = createViewModel()
+
+        viewModel.onScreenOpened()
+        assertTrue(viewModel.uiState.isLoadingPot)
+        viewModel.onRetryPot()
+        viewModel.onScreenOpened()
+
+        assertEquals(1, repository.potCalls)
+    }
+
+    @Test
+    fun signOut_clearsThePot() {
+        repository.session = SessionState.SignedIn("uid-9", "Emanuel")
+        val viewModel = createViewModel()
+        viewModel.onScreenOpened()
+
+        viewModel.onSignOutClicked()
+
+        assertNull(viewModel.uiState.pot)
+        assertNull(viewModel.uiState.potError)
+        assertFalse(viewModel.uiState.isLoadingPot)
+    }
 }
 
 /** Repositorio falso: devuelve lo que la prueba le ordena, sin tocar Firebase. */
@@ -248,6 +319,10 @@ private class FakeOnlineRepository : OnlineRepository {
     var rankingError: Throwable? = null
     var rankingNeverEnds = false
     val rankingRecords = mutableListOf<Int>()
+    var pot: Pot = Pot(100, null)
+    var potError: Throwable? = null
+    var potNeverEnds = false
+    var potCalls = 0
 
     // fromCallable: se evalúa al suscribirse, no al crear el Single (importa tras iniciar sesión).
     override fun observeSessionOnce(): Single<SessionState> = Single.fromCallable {
@@ -274,6 +349,17 @@ private class FakeOnlineRepository : OnlineRepository {
             else -> Single.just(ranking)
         }
     }
+
+    override fun getPot(): Single<Pot> {
+        potCalls++
+        val failure = potError
+        return when {
+            potNeverEnds -> Single.never()
+            failure != null -> Single.error(failure)
+            else -> Single.just(pot)
+        }
+    }
+    override fun addToPot(): Completable = Completable.complete()
 
     override fun signOut(): Completable = Completable.fromAction {
         signOutCalls++

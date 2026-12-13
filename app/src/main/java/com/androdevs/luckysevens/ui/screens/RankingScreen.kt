@@ -47,6 +47,7 @@ import com.androdevs.luckysevens.ui.theme.HistoryCardBorder
 import com.androdevs.luckysevens.ui.theme.HistoryCardFill
 import com.androdevs.luckysevens.ui.theme.TextLight
 import com.androdevs.luckysevens.ui.util.formatNumber
+import com.androdevs.luckysevens.domain.PotConstants
 
 @Composable
 fun RankingScreen(
@@ -54,6 +55,7 @@ fun RankingScreen(
     onBackClick: () -> Unit,
     onScreenOpened: () -> Unit,
     onRetryClick: () -> Unit,
+    onRetryPotClick: () -> Unit,
     onSignInClick: () -> Unit
 ) {
     val session = uiState.session
@@ -93,6 +95,7 @@ fun RankingScreen(
                         fontWeight = FontWeight.Bold,
                         color = TextLight
                     )
+                    PotCard(uiState = uiState, onRetryClick = onRetryPotClick)
                     TopPlayersCard(uiState = uiState, myUid = session.uid, onRetryClick = onRetryClick)
                 }
             }
@@ -138,6 +141,63 @@ private fun TopPlayersCard(uiState: RankingUiState, myUid: String, onRetryClick:
                 players.forEachIndexed { index, player ->
                     PlayerRow(position = index + 1, player = player, isMe = player.uid == myUid)
                 }
+            }
+        }
+    }
+}
+// Tarjeta del bote: importe, cuánto falta para cobrarlo y último cobro. El botón de cobrar llega en el 6B.
+@Composable
+private fun PotCard(uiState: RankingUiState, onRetryClick: () -> Unit) {
+    val pot = uiState.pot
+    val potError = uiState.potError
+    InfoCard {
+        Text(
+            text = stringResource(R.string.pot_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = ButtonAmber
+        )
+        when {
+            uiState.isLoadingPot -> LoadingRow()
+            potError != null -> {
+                Text(
+                    text = stringResource(onlineErrorTextRes(potError)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextLight,
+                    textAlign = TextAlign.Center
+                )
+                AmberButton(text = stringResource(R.string.ranking_retry), onClick = onRetryClick)
+            }
+            pot == null -> LoadingRow()
+            else -> {
+                Text(
+                    text = stringResource(R.string.pot_amount, formatNumber(pot.amount)),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = TextLight
+                )
+                if (pot.amount < PotConstants.MIN_CLAIM) {
+                    Text(
+                        text = stringResource(
+                            R.string.pot_missing,
+                            formatNumber(PotConstants.MIN_CLAIM - pot.amount)
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextLight,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                val last = pot.lastClaim
+                Text(
+                    text = if (last != null) {
+                        stringResource(R.string.pot_last_claim, last.name, formatNumber(last.amount))
+                    } else {
+                        stringResource(R.string.pot_no_claim)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextLight,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }

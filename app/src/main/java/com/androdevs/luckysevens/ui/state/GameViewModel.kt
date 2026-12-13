@@ -20,7 +20,9 @@ import com.androdevs.luckysevens.domain.GameRepository
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Scheduler
 import io.reactivex.rxjava3.disposables.CompositeDisposable
-
+import com.androdevs.luckysevens.domain.PotContributor
+import com.androdevs.luckysevens.domain.NoOpPotContributor
+import com.androdevs.luckysevens.domain.SpinOutcome
 /**
  * Estado y acciones de la partida. El repositorio ya trabaja en un hilo de fondo;
  * aquí se recibe la respuesta en el hilo principal (observeOn) para poder tocar el estado.
@@ -28,7 +30,8 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable
 class GameViewModel(
     private val gameRepository: GameRepository,
     private val bonusRules: BonusRules,
-    private val mainScheduler: Scheduler = AndroidSchedulers.mainThread()
+    private val mainScheduler: Scheduler = AndroidSchedulers.mainThread(),
+    private val potContributor: PotContributor = NoOpPotContributor
 ) : ViewModel() {
 
     /** Estado observable por Compose: cuando cambia, las pantallas que lo leen se repintan. */
@@ -81,7 +84,11 @@ class GameViewModel(
             gameRepository.spin(state.shownBet)
                 .observeOn(mainScheduler)
                 .subscribe(
-                    { result -> uiState = uiState.copy(lastResult = result) },
+                    { result ->
+                        uiState = uiState.copy(lastResult = result)
+                        // Cada derrota aporta al bote. No se espera respuesta ni se avisa si falla.
+                        if (result.outcome == SpinOutcome.LOSS) potContributor.onLoss()
+                    },
                     // Todo error libera isSpinning, o el Atrás quedaría bloqueado.
                     { uiState = uiState.copy(isSpinning = false, error = GameError.SPIN_FAILED) }
                 )
@@ -151,6 +158,10 @@ class GameViewModelFactory(private val app: LuckySevensApp) : ViewModelProvider.
         require(modelClass.isAssignableFrom(GameViewModel::class.java)) {
             "ViewModel desconocido: $modelClass"
         }
-        return GameViewModel(app.gameRepository, app.bonusRules) as T
+        return GameViewModel(
+            app.gameRepository,
+            app.bonusRules,
+            potContributor = app.potContributor
+        ) as T
     }
 }

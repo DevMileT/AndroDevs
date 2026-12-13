@@ -11,8 +11,7 @@ import io.reactivex.rxjava3.core.Single
 
 /**
  * Funciones online. El ViewModel solo conoce esta interfaz; la implementación con Firebase
- * vive en la capa de datos. Por ahora solo tiene las operaciones de sesión (Fase 4); el
- * ranking y el bote se añadirán en las Fases 5 y 6.
+ * vive en la capa de datos.
  *
  * Igual que GameRepository, quien llame debe añadir observeOn(AndroidSchedulers.mainThread()).
  * Los fallos llegan como RemoteException (D-38).
@@ -39,5 +38,14 @@ interface OnlineRepository {
      * RemoteException.
      */
     fun loadRanking(localRecord: Int): Single<List<PlayerEntry>>
+
+    /** Lee el bote: importe actual y último cobro. Fallos como RemoteException. */
+    fun getPot(): Single<Pot>
+
+    /**
+     * Suma la aportación de una derrota al bote. Sin sesión no hace nada y no es un error.
+     * Mejor esfuerzo: quien llame no debe esperar ni mostrar los fallos.
+     */
+    fun addToPot(): Completable
 
 }

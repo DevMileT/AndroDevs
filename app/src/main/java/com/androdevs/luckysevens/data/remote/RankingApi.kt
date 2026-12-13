@@ -25,7 +25,7 @@ import retrofit2.http.Query
 import java.lang.reflect.Type
 
 // Dirección de la Realtime Database (no es un secreto: la protegen las reglas de seguridad).
-private const val DATABASE_URL =
+internal const val DATABASE_URL =
     "https://lucky-sevens-androdevs-default-rtdb.europe-west1.firebasedatabase.app/"
 
 /** Una entrada de `players/<uid>` tal como está en el JSON. */

@@ -256,6 +256,7 @@ fun MainNavigation(
                 onBackClick = goBackToMenu,
                 onScreenOpened = rankingViewModel::onScreenOpened,
                 onRetryClick = rankingViewModel::onRetryRanking,
+                onRetryPotClick = rankingViewModel::onRetryPot,
                 onSignInClick = onSignInClick
             )
         }

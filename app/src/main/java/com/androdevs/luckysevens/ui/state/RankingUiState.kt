@@ -10,6 +10,7 @@ package com.androdevs.luckysevens.ui.state
 import com.androdevs.luckysevens.domain.RemoteError
 import com.androdevs.luckysevens.domain.SessionState
 import com.androdevs.luckysevens.domain.PlayerEntry
+import com.androdevs.luckysevens.domain.Pot
 /**
  * Estado de lo online: sesión y ranking (el bote se añadirá en la Fase 6).
  *
@@ -27,5 +28,10 @@ data class RankingUiState(
     /** Hay una carga del ranking en curso. */
     val isLoadingRanking: Boolean = false,
     /** Fallo de la última carga del ranking (se muestra en su tarjeta con «Reintentar»), o null. */
-    val rankingError: RemoteError? = null
+    val rankingError: RemoteError? = null,
+    /** Bote común: null = todavía sin datos. */
+    val pot: Pot? = null,
+    val isLoadingPot: Boolean = false,
+    /** Fallo de la última lectura del bote (se muestra en su tarjeta con «Reintentar»), o null. */
+    val potError: RemoteError? = null
 )

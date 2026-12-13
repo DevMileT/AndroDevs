@@ -42,6 +42,7 @@ class RankingViewModel(
 
     // La carga del ranking en curso, para poder cancelarla al cerrar sesión.
     private var rankingCall: Disposable? = null
+    private var potCall: Disposable? = null
 
     init {
         loadSession()
@@ -87,6 +88,7 @@ class RankingViewModel(
 
     /** Cerrar sesión: sin confirmación y sin tocar los datos locales. */
     /** Cerrar sesión: sin confirmación y sin tocar los datos locales. */
+    /** Cerrar sesión: sin confirmación y sin tocar los datos locales. */
     fun onSignOutClicked() {
         disposables.add(
             onlineRepository.signOut()
@@ -94,13 +96,17 @@ class RankingViewModel(
                 .observeOn(mainScheduler)
                 .subscribe(
                     { session ->
-                        // Si había una carga en vuelo, se cancela: su respuesta ya no importa.
+                        // Si había cargas en vuelo, se cancelan: sus respuestas ya no importan.
                         rankingCall?.dispose()
+                        potCall?.dispose()
                         uiState = uiState.copy(
                             session = session,
                             topPlayers = null,
                             rankingError = null,
-                            isLoadingRanking = false
+                            isLoadingRanking = false,
+                            pot = null,
+                            potError = null,
+                            isLoadingPot = false
                         )
                     },
                     { uiState = uiState.copy(error = RemoteError.OTHER) }
@@ -111,6 +117,12 @@ class RankingViewModel(
     /** La pantalla Ranking se ha abierto con sesión (o la sesión ha cambiado estando abierta). */
     fun onScreenOpened() {
         loadRanking()
+        loadPot()
+    }
+
+    /** El jugador pulsó «Reintentar» en la tarjeta del bote. */
+    fun onRetryPot() {
+        loadPot()
     }
 
     /** El jugador pulsó «Reintentar» en la tarjeta del ranking. */
@@ -139,6 +151,21 @@ class RankingViewModel(
                 }
             )
         rankingCall = call
+        disposables.add(call)
+    }
+
+    /** Lee el bote. Mismas reglas que el ranking: sin sesión o con una lectura en curso, nada. */
+    private fun loadPot() {
+        if (uiState.session !is SessionState.SignedIn) return
+        if (uiState.isLoadingPot) return
+        uiState = uiState.copy(isLoadingPot = true, potError = null)
+        val call = onlineRepository.getPot()
+            .observeOn(mainScheduler)
+            .subscribe(
+                { pot -> uiState = uiState.copy(pot = pot, isLoadingPot = false) },
+                { error -> uiState = uiState.copy(isLoadingPot = false, potError = errorOf(error)) }
+            )
+        potCall = call
         disposables.add(call)
     }
 

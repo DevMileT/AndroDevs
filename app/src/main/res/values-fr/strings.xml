@@ -109,5 +109,10 @@
     <string name="ranking_you">Toi</string>
     <string name="online_error_no_session">Connecte-toi pour voir le classement.</string>
     <string name="online_error_rejected">Le serveur n\'a pas accepté l\'opération.</string>
+    <string name="pot_title">Cagnotte commune</string>
+    <string name="pot_amount">%1$s pièces</string>
+    <string name="pot_missing">Il manque %1$s pièces pour l\'encaisser.</string>
+    <string name="pot_last_claim">Dernier encaissement : %1$s, %2$s pièces</string>
+    <string name="pot_no_claim">Personne n\'a encore encaissé la cagnotte.</string>
 
 </resources>

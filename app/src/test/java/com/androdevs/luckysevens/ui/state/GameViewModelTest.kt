@@ -23,6 +23,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import com.androdevs.luckysevens.domain.PotContributor
 
 /**
  * Pruebas del GameViewModel en el PC (sin móvil): repositorio falso y planificador síncrono
@@ -65,6 +66,29 @@ class GameViewModelTest {
     }
     
     private val repository = FakeGameRepository()
+
+    private class FakePotContributor : PotContributor {
+        var losses = 0
+        override fun onLoss() {
+            losses++
+        }
+    }
+
+    private val potContributor = FakePotContributor()
+
+    private val lossResult = SpinResult(
+        bet = 10,
+        symbols = listOf(Symbol.LEMON, Symbol.LEMON, Symbol.GRAPE),
+        prize = 0,
+        outcome = SpinOutcome.LOSS,
+        balanceAfter = 990
+    )
+
+    private fun viewModelWithPot(): GameViewModel {
+        val viewModel = GameViewModel(repository, rules, Schedulers.trampoline(), potContributor)
+        viewModel.refreshState()
+        return viewModel
+    }
     private val rules = BonusRules(object : DateProvider {
         override fun today(): LocalDate = TODAY
     })
@@ -259,5 +283,25 @@ class GameViewModelTest {
         viewModel.refreshState()
 
         assertEquals(1000, viewModel.uiState.balance)
+    }
+
+    @Test
+    fun spin_loss_contributesToThePotOnce() {
+        repository.spinSingle = Single.just(lossResult)
+        val viewModel = viewModelWithPot()
+
+        viewModel.onSpinClicked()
+
+        assertEquals(1, potContributor.losses)
+    }
+
+    @Test
+    fun spin_win_doesNotContributeToThePot() {
+        repository.spinSingle = Single.just(tripleSeven)
+        val viewModel = viewModelWithPot()
+
+        viewModel.onSpinClicked()
+
+        assertEquals(0, potContributor.losses)
     }
 }

@@ -110,5 +110,10 @@
     <string name="ranking_you">You</string>
     <string name="online_error_no_session">Sign in to see the leaderboard.</string>
     <string name="online_error_rejected">The server did not accept the operation.</string>
+    <string name="pot_title">Shared pot</string>
+    <string name="pot_amount">%1$s coins</string>
+    <string name="pot_missing">%1$s more coins to collect it.</string>
+    <string name="pot_last_claim">Last collected: %1$s, %2$s coins</string>
+    <string name="pot_no_claim">Nobody has collected the pot yet.</string>
 
 </resources>
